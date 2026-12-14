@@ -1508,6 +1508,7 @@ async function kernSync(manuell){
   {const hm={};pc.forEach(c=>{if(!c.geloescht&&c.hydraulik)hm[c.id]=c.hydraulik});if(JSON.stringify(hm)!==JSON.stringify(K.hyd||{})){const neu=Object.keys(hm).filter(k=>!K.hyd||JSON.stringify(K.hyd[k])!==JSON.stringify(hm[k]));K.hyd=hm;if(neu.length){neuLokal++;kProt('projekte',`Hydraulikschema gemeldet: ${neu.join(', ')}`)}}}
   pc.forEach(c=>{if(!c.geloescht&&!aktiv.has(c.id)&&HP[c.id]!==undefined){c.geloescht=true;c.geaendert=kNow();delete HP[c.id];pd=true}});
   if(pd){pf.eintraege=pc;pf.geaendert=kNow();await kWrite('projekte.json',pf)}
+  await kFinanzen();
   await kernSicherung();
   K.last=kNow();K.fehler='';await kStatus(true);localStorage.setItem(curKey(),JSON.stringify(S));
   if(neuLokal&&!manuell)toast(`🔗 Datenkern: ${neuLokal} Änderung${neuLokal>1?'en':''} aus anderen Apps übernommen`);
@@ -1520,6 +1521,16 @@ const kIsNeu=id=>(S.kern&&S.kern.neu||[]).some(x=>x.id===id);
 function kSeen(typ){if(!(S.kern.neu||[]).some(x=>x.typ===typ))return;setTimeout(()=>{S.kern.neu=S.kern.neu.filter(x=>x.typ!==typ);save();navDot()},50)}
 const KNEU=`<span class="badge" style="background:#e0ecff;color:#1d4ed8;margin-left:6px" title="aus einer anderen App übernommen/geändert">🔗 neu</span>`;
 function navDot(){const b=document.querySelector('#nav [data-v="kunden"]');if(!b)return;const n=(S.kern&&S.kern.neu||[]).length;b.innerHTML='👥 Kunden &amp; Lieferanten'+(n?` <span style="background:#d90746;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px" title="${n} Änderung(en) aus anderen Apps">${n}</span>`:'')}
+/* Zahlungseingänge (je MwSt-Satz anteilig) und Wareneingänge für die Jahresbilanz */
+function finanzDaten(){const E=[];
+ S.docs.filter(d=>d.typ==='RE'&&d.nr&&(d.zahl||[]).length).forEach(d=>{const tt=totals(d),k=kById(d.kundeId)||{},B=tt.brutto;if(!B)return;
+  d.zahl.forEach((z,i)=>{if(!z.b)return;const f=z.b/B;let rest=r2(z.b);const gs=tt.groups.filter(g=>g.base||g.iva);
+   gs.forEach((g,j)=>{let n=r2(g.base*f),v=g.rate==='RC'?0:r2(n*(+g.rate)/100);if(j===gs.length-1){n=g.rate==='RC'?rest:r2(rest/(1+(+g.rate)/100));v=r2(rest-n)}rest=r2(rest-n-v);
+    E.push({k:`Z|${d.id}|${i}|${g.rate}`,z:`Z|${d.id}|${i}`,d:z.d,t:'in',x:`${d.nr} ${k.name||''}`.trim(),n,r:g.rate==='RC'?'rc':String(g.rate),brutto:r2(z.b),projekt:pnrOf(rootOf(d))})})})});
+ (S.waren||[]).forEach(w=>{if(!w.b)return;E.push({k:`W|${w.id}`,z:`W|${w.id}`,d:w.d,t:'out',x:[w.lief,w.beleg,w.t2].filter(Boolean).join(' · ')||'Wareneingang',n:r2(w.b),r:'22',brutto:r2(w.b*1.22),projekt:pnrOf(w.root)})});
+ return E}
+async function kFinanzen(){const E=finanzDaten(),h=JSON.stringify(E);if(h===S.kern.hFin)return;
+ await inv('write_text',{path:pjoin(S.kern.pfad,'finanzen.json'),data:JSON.stringify({app:'htt-daten',v:1,typ:'finanzen',von:'angebote',geaendert:kNow(),hinweis:'Einnahmen = Zahlungseingänge je MwSt-Satz; Ausgaben = Wareneingänge (netto, 22 %)',eintraege:E},null,1)});S.kern.hFin=h}
 async function kStatus(an){try{let v='';try{v=await TAU().app.getVersion()}catch(e){}await inv('write_text',{path:pjoin(S.kern.pfad,'_status','angebote.json'),data:JSON.stringify({app:'angebote',name:'Angebots-Assistent',version:v,an,last:S.kern.last||kNow(),fehler:''},null,1)})}catch(e){}}
 function kernBald(){if(!kernAn())return;clearTimeout(KTIMER);KTIMER=setTimeout(()=>kernSync(false),2500)}
 async function kernSicherung(){const K=S.kern,t=today();if(K.sichTag===t)return;const dir=pjoin(K.pfad,'sicherung');

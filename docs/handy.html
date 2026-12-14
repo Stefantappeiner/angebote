@@ -851,7 +851,7 @@ function genPos(force){if(!force&&W.generated&&W.doc.pos.length){uiConfirm('Best
 /* --- Positionseditor --- */
 function wPos(){const d=W.doc,l=d.lang,nums=posNums(d.pos),t=totals(d);
  const pOpts=Object.keys(GRUPPEN).map(g=>{const ps=S.pausch.filter(p=>p.g===g);return ps.length?`<optgroup label="${GRUPPEN[g]}">${ps.map(p=>`<option value="${p.id}">${esc(p.n.de)} – ${money(pCalc(p).preis)}/${p.e}</option>`).join('')}</optgroup>`:''}).join('');
- const iOpts=Object.keys(GRUPPEN).map(g=>{const is=S.items.filter(p=>p.g===g);return is.length?`<optgroup label="${GRUPPEN[g]}">${is.map(p=>`<option value="${p.id}">${esc(p.id)} ${esc(p.n.de)} – ${money(vk(p.ek))}/${p.e}</option>`).join('')}</optgroup>`:''}).join('');
+ const iOpts=Object.keys(GRUPPEN).map(g=>{const is=S.items.filter(p=>p.g===g&&!p.aus);return is.length?`<optgroup label="${GRUPPEN[g]}">${is.map(p=>`<option value="${p.id}">${esc(p.id)} ${esc(p.n.de)} – ${money(vk(p.ek))}/${p.e}</option>`).join('')}</optgroup>`:''}).join('');
  return `<div class="card pe" style="padding:0;overflow:auto"><table>
  <tr><th style="width:50px">Pos.</th><th>Beschreibung (${LANGS[l]})</th><th class="r">Menge</th><th>Einh.</th><th class="r">Einzelpreis</th><th class="r">Gesamt</th><th></th></tr>
  ${d.pos.map((p,i)=>{if(p.kind==='t')return `<tr class="tr-t"><td>${nums[i]}</td><td colspan="5"><input class="t" value="${esc(p.text)}" placeholder="${esc(posName({...p,text:''},l))}" oninput="W.doc.pos[${i}].text=this.value"></td><td class="r">${mvBtns(i)}</td></tr>`;
@@ -1069,13 +1069,13 @@ function dicoImport(){pickFile('.json,.csv',(txt,name)=>{let rows=[];try{if(name
  save();toast(`${added} Kunden aus dem DiCo Manager übernommen`);render()})}
 
 /* ===================== Katalog ===================== */
-function vKatalog(m){const items=S.items.filter(i=>!KFILTER||i.g===KFILTER),ps=S.pausch.filter(p=>!KFILTER||p.g===KFILTER);
+function vKatalog(m){const items=S.items.filter(i=>(!KFILTER||i.g===KFILTER)&&!i.aus),ps=S.pausch.filter(p=>!KFILTER||p.g===KFILTER);
  m.innerHTML=`<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Katalog &amp; Pauschalen</h2><span class="sp"></span><select onchange="KFILTER=this.value;render()"><option value="">Alle Bereiche</option>${Object.entries(GRUPPEN).map(([k,v])=>`<option value="${k}" ${KFILTER===k?'selected':''}>${v}</option>`).join('')}</select></div>
  <div class="tabs"><button class="${KTAB==='items'?'on':''}" onclick="KTAB='items';render()">Material-Artikel (${S.items.length})</button><button class="${KTAB==='lohn'?'on':''}" onclick="KTAB='lohn';render()">Arbeitsleistungen (${S.lohn.length})</button><button class="${KTAB==='pausch'?'on':''}" onclick="KTAB='pausch';render()">Pauschalen (${S.pausch.length})</button></div>
  <div class="hint">Alle Preise sind <b>Beispielwerte</b> – bitte durch deine Einkaufspreise ersetzen oder eine Preisliste importieren. Verkaufspreis = EK + ${S.settings.aufschlag} % Aufschlag; Arbeit nach den Stundensätzen unter „Arbeitsleistungen“.</div>
- ${KTAB==='items'?`<div class="card"><div class="row"><button class="btn sm" onclick="newItem()">+ Artikel</button><button class="btn sec sm" onclick="PA=null;preisModal()">% Preise anpassen</button><button class="btn sec sm" onclick="csvImport()">📥 Preisliste importieren (Excel-CSV)</button><span class="mut">Spalten z. B.: Artikelnr; Bezeichnung; Einheit; EK-Preis; Bereich</span></div></div>
- <div class="card" style="padding:0;overflow:auto"><table class="pe"><tr><th>Nr.</th><th>Bezeichnung DE</th><th>Bezeichnung IT</th><th>Bezeichnung EN</th><th>Einh.</th><th class="r">EK</th><th class="r">VK</th><th></th></tr>
- ${items.map(i=>`<tr><td>${esc(i.id)}</td><td><input class="t" value="${esc(i.n.de)}" onchange="itemById('${i.id}').n.de=this.value;save()"></td><td><input class="t" value="${esc(i.n.it)}" onchange="itemById('${i.id}').n.it=this.value;save()"></td><td><input class="t" value="${esc(i.n.en)}" onchange="itemById('${i.id}').n.en=this.value;save()"></td><td>${esc(i.e)}</td><td class="r"><input class="p" value="${i.ek.toFixed(2).replace('.',',')}" onchange="itemById('${i.id}').ek=pn(this.value);save();render()"></td><td class="r">${money(vk(i.ek))}</td><td style="white-space:nowrap"><button class="btn sec sm" title="Beschreibungstext" onclick="itemText('${i.id}')">📝${i.lt&&(i.lt.de||i.lt.it||i.lt.en)?'✓':''}</button> <button class="btn del sm" onclick="delItem('${i.id}')">🗑</button></td></tr>`).join('')}</table></div>`
+ ${KTAB==='items'?`${artZ()?'<div class="card" style="font-size:13px">🔗 Bezeichnung, Einheit, Gruppe, Hersteller, Typ und Norm kommen aus dem gemeinsamen Artikelstamm und werden in der <b>App-Zentrale</b> (Stammdaten → Artikel) gepflegt. Einkaufspreise und Beschreibungstexte bleiben hier. <button class="btn sec sm" onclick="zentraleOeffnen()">App-Zentrale öffnen</button></div>':''}<div class="card"><div class="row"><button class="btn sm" onclick="${artZ()?'artNeuZentrale()':'newItem()'}">+ Artikel</button><button class="btn sec sm" onclick="PA=null;preisModal()">% Preise anpassen</button><button class="btn sec sm" onclick="csvImport()">📥 Preisliste importieren (Excel-CSV)</button><span class="mut">Spalten z. B.: Artikelnr; Bezeichnung; Einheit; EK-Preis; Bereich</span></div></div>
+ <div class="card" style="padding:0;overflow:auto"><table class="pe"><tr><th>Nr.</th><th>Bezeichnung DE</th><th>Bezeichnung IT</th><th>Bezeichnung EN</th>${artZ()?'<th>Hersteller / Typ</th>':''}<th>Einh.</th><th class="r">EK</th><th class="r">VK</th><th></th></tr>
+ ${items.map(i=>`<tr><td>${esc(i.id)}</td>${['de','it','en'].map(l=>`<td><input class="t" value="${esc(i.n[l]||'')}" ${artZ()?'readonly tabindex="-1" style="background:transparent;border-color:transparent"':`onchange="itemById('${i.id}').n.${l}=this.value;save()"`}></td>`).join('')}${artZ()?`<td class="mut" style="font-size:12px">${esc([i.hersteller,i.typ].filter(Boolean).join(' '))}</td>`:''}<td>${esc(i.e)}</td><td class="r"><input class="p" value="${i.ek.toFixed(2).replace('.',',')}" onchange="itemById('${i.id}').ek=pn(this.value);save();render()"></td><td class="r">${money(vk(i.ek))}</td><td style="white-space:nowrap"><button class="btn sec sm" title="Beschreibungstext" onclick="itemText('${i.id}')">📝${i.lt&&(i.lt.de||i.lt.it||i.lt.en)?'✓':''}</button> ${artZ()?'':`<button class="btn del sm" onclick="delItem('${i.id}')">🗑</button>`}</td></tr>`).join('')}</table></div>`
  :KTAB==='lohn'?`<div class="card"><div class="row"><button class="btn sm" onclick="newLohn()">+ Arbeitsleistung</button><span class="mut">Lohnarten mit Stundensatz – werden in den Pauschalen verwendet und können als Regiestunden direkt ins Angebot.</span></div></div>
  <div class="card" style="padding:0;overflow:auto"><table class="pe"><tr><th>Nr.</th><th>Bezeichnung DE</th><th>Bezeichnung IT</th><th>Bezeichnung EN</th><th class="r">Stundensatz</th><th class="r">verwendet in</th><th></th></tr>
  ${S.lohn.map((lo,i)=>`<tr><td>${esc(lo.id)}</td>${['de','it','en'].map(l=>`<td><input class="t" value="${esc(lo.n[l])}" onchange="S.lohn[${i}].n.${l}=this.value;save()"></td>`).join('')}<td class="r"><input class="p" value="${lo.satz.toFixed(2).replace('.',',')}" onchange="S.lohn[${i}].satz=pn(this.value);save();render()"> €/h</td><td class="r">${S.pausch.filter(p=>(p.a||[]).some(a=>a[0]===lo.id)).length} Pauschalen</td><td><button class="btn del sm" onclick="delLohn('${lo.id}')">🗑</button></td></tr>`).join('')}</table></div>`
@@ -1533,6 +1533,94 @@ async function stoNeuSpeichern(){const v={};document.querySelectorAll('.stoF').f
 function firmaOut(){const s=S.settings,o={};FIRMA_F.forEach(k=>o[k]=k==='logo'?(s.logo==='std'?IMG_LOGO:(s.logo||'')):(s[k]??''));return o}
 function firmaIn(c){FIRMA_F.forEach(k=>{if(!(k in c))return;S.settings[k]=k==='logo'?(c.logo===IMG_LOGO?'std':c.logo):c[k]})}
 
+/* Vorgaben Kennzeichnung/Norm und „in DiCo-Materialliste“ – bitte prüfen (werden als Vorgabe markiert) */
+const NORM_REGELN=[
+ [/schraub|dübel|tassell|vite|kabelbinder|fascett|klebeband|nastro|silikon|silicone|befestig|fissagg|kleinmaterial|minuteria/i,'',0],
+ [/duschrinne|canalina doccia|bodenablauf|piletta|pozzetto/i,'UNI EN 1253'],
+ [/montagesystem|struttura di montaggio|staffaggio|unterkonstruktion/i,'CE · UNI EN 1090-1'],
+ [/solarkabel|cavo solare|h1z2z2/i,'CPR (UE 305/2011) · CEI EN 50618'],
+ [/schutzkasten|quadro di campo|string ?box|generatoranschlusskasten/i,'CE · CEI EN 61439-2'],
+ [/kabeltrasse|kabelkanal|passerella|canalina|cable tray/i,'CE · CEI EN 61537 / CEI EN 50085'],
+ [/wellrohr|corrugato|isolierrohr|tubo protettivo|conduit|tubo rigido/i,'CE · CEI EN 61386'],
+ [/netzwerk|cat\s?6|cat\s?7|presa di rete|rj45/i,'CE · EN 50173'],
+ [/cee/i,'CE · CEI EN 60309-1/-2'],
+ [/unterputzdose|scatola|abzweigdose|verbindungsdose|hohlwanddose/i,'CE · CEI 23-48'],
+ [/kabel|cavo|aderleitung|FG1[678]|FS1[78]|N07V|H07|NYM|cable|wire/i,'CPR (UE 305/2011) · CEI UNEL 35016 · CEI 20-13'],
+ [/erdungsleiter|conduttore di terra|potentialausgleich|equipotenzial/i,'CEI 64-8 · CPR (UE 305/2011)'],
+ [/fi\/ls|rcbo|magnetotermico differenziale/i,'CE · CEI EN 61009-1'],
+ [/\bfi\b|fi-schalter|differenziale|rcd/i,'CE · CEI EN 61008-1'],
+ [/\bls\b|ls-schalter|magnetotermico|mcb|leitungsschutz/i,'CE · CEI EN 60898-1'],
+ [/verteiler\s*\d|verteilerkasten|unterverteil|quadro elettrico|centralino|distribution board/i,'CE · CEI EN 61439-3'],
+ [/steckdose|presa|schalter|interruttore|taster|pulsante|socket|switch/i,'CE · CEI 23-50 · CEI EN 60669-1'],
+ [/leuchte|lampada|plafoniera|faretto|luminaire|led/i,'CE · CEI EN 60598-1'],
+ [/modul|pannello fotovolt|pv-modul/i,'CE · CEI EN 61215 · CEI EN 61730'],
+ [/wechselrichter|inverter/i,'CE · CEI 0-21 · CEI EN 62109'],
+ [/batterie|batteria|accumulo elettr/i,'CE · CEI EN 62619'],
+ [/wallbox|ladestation|colonnina/i,'CE · CEI EN 61851-1'],
+ [/wärmepumpe|pompa di calore|heat pump/i,'CE · UNI EN 14511 · Reg. UE 813/2013'],
+ [/kessel|therme|caldaia|boiler a gas/i,'CE · Reg. UE 2016/426 · UNI EN 15502'],
+ [/umwälzpumpe|heizungspumpe|circolatore|pumpe/i,'CE · UNI EN 16297 · Reg. CE 641/2009'],
+ [/heizkörper|radiator|radiatore|termoarredo/i,'CE · UNI EN 442'],
+ [/fußboden|fussboden|fbh|pannello radiante|flächenheiz/i,'CE · UNI EN 1264'],
+ [/speicher|puffer|bollitore|accumulo|boiler/i,'CE · UNI EN 12897 · Reg. UE 812/2013'],
+ [/ausdehnung|vaso d.espansione|expansion/i,'CE · UNI EN 13831'],
+ [/sicherheitsventil|valvola di sicurezza/i,'CE · UNI EN ISO 4126-1'],
+ [/druckminder|riduttore di pressione/i,'UNI EN 1567'],
+ [/filter|filtro/i,'UNI EN 13443-1'],
+ [/enthärt|addolcitore/i,'UNI EN 14743'],
+ [/gas/i,'UNI 7129 · UNI EN 331'],
+ [/kupfer|rame/i,'UNI EN 1057'],
+ [/verbundrohr|mehrschicht|multistrato|alu-?verbund/i,'UNI EN ISO 21003'],
+ [/pe-?x|pex/i,'UNI EN ISO 15875'],
+ [/pe-?hd|polietilene|pe-rohr/i,'UNI EN 12201'],
+ [/abfluss|scarico|ht-rohr|pp-?ht|kg-rohr/i,'UNI EN 1451 · UNI EN 1329'],
+ [/dämm|isolier|isolante|kautschuk|armaflex/i,'CE · UNI EN 14304'],
+ [/wc|waschtisch|lavabo|bidet|dusche|doccia|wanne|vasca|urinal/i,'CE · UNI EN 997 / EN 14688 / EN 14527'],
+ [/armatur|mischbatterie|rubinett|miscelatore/i,'UNI EN 817 · UNI EN 200'],
+ [/ventil|valvola|mischer|hahn|kugelhahn/i,'CE · UNI EN 1213 / EN 13828'],
+ [/verteiler|collettore|manifold/i,'CE']];
+function artVorgabe(a){const s=[(a.n||{}).de,(a.n||{}).it,(a.n||{}).en,a.typ].filter(Boolean).join(' ');
+ if(['bau','allgemein','wartung'].includes(a.g))return{norm:'',dico:false};
+ for(const r of NORM_REGELN)if(r[0].test(s))return{norm:r[1],dico:r[2]!==0};
+ return{norm:'CE',dico:true}}
+
+/* ===================== Artikelstamm „artikel.json“ (gepflegt in der App-Zentrale) ===================== */
+const artZ=()=>kernAn()&&!!(S.kern&&S.kern.artKern);
+const nrN=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const liefKid=id=>{const l=S.lief.find(x=>x.id===id);return l&&l.kid||''};
+function artByLnr(liefId,code){const kid=liefKid(liefId),c=nrN(code);if(!kid||!c)return null;return S.items.find(i=>!i.aus&&(i.lnr||[]).some(x=>x.lief===kid&&nrN(x.nr)===c))||null}
+function artLnrMerken(itemId,liefId,code){const i=itemById(itemId),kid=liefKid(liefId);if(!i||!kid||!code||/\s/.test(String(code).trim()))return;i.lnr=i.lnr||[];
+ if(i.lnr.some(x=>x.lief===kid&&nrN(x.nr)===nrN(code)))return;i.lnr.push({lief:kid,nr:String(code).trim()});S.kArtPend=S.kArtPend||[];S.kArtPend.push({id:itemId,lief:kid,nr:String(code).trim()})}
+const ART_KOPIE=['g','e','hersteller','typ','norm','normVorgabe','dico'];
+function artAusLokal(i){const v=artVorgabe({g:i.g,n:i.n,typ:i.typ});return{id:i.id,g:i.g||'allgemein',n:clone(i.n),e:i.e||'Stk',hersteller:i.hersteller||'',typ:i.typ||'',norm:v.norm,normVorgabe:!!v.norm,dico:v.dico,lnr:clone(i.lnr||[]),geaendert:kNow(),von:'angebote'}}
+async function kArtikelSync(){const K=S.kern;let f=await kRead('artikel.json'),dirty=false,neu=0;
+ if(!f||!Array.isArray(f.eintraege)){f=kEmpty('artikel');
+  const lnr={};Object.entries(S.artMap||{}).forEach(([k,id])=>{if(String(id).startsWith('x:'))return;const p=k.indexOf('|'),lid=k.slice(0,p),nr=k.slice(p+1),kid=liefKid(lid);if(kid&&nr&&!/\s/.test(nr)&&/\d/.test(nr))(lnr[id]=lnr[id]||[]).push({lief:kid,nr})});
+  S.items.forEach(i=>{if(lnr[i.id])i.lnr=[...(i.lnr||[]),...lnr[i.id].filter(x=>!(i.lnr||[]).some(y=>y.lief===x.lief&&nrN(y.nr)===nrN(x.nr)))];f.eintraege.push(artAusLokal(i));i.kIn=true});
+  f.geaendert=kNow();await kWrite('artikel.json',f);kProt('artikel',`${S.items.length} Artikel in den Datenkern übernommen (Kennzeichnung/Norm als Vorgabe – in der App-Zentrale prüfen).`);K.artKern=true;return 0}
+ const byId={};f.eintraege.forEach(a=>byId[a.id]=a);
+ (S.kArtPend||[]).forEach(p=>{const a=byId[p.id];if(!a||a.geloescht)return;a.lnr=a.lnr||[];if(!a.lnr.some(x=>x.lief===p.lief&&nrN(x.nr)===nrN(p.nr))){a.lnr.push({lief:p.lief,nr:p.nr});a.geaendert=kNow();a.von='angebote';dirty=true}});S.kArtPend=[];
+ for(const i of S.items){if(byId[i.id]||i.aus)continue;if(i.kIn){i.aus=true;continue}const a=artAusLokal(i);f.eintraege.push(a);byId[a.id]=a;i.kIn=true;dirty=true;kProt('artikel',`Artikel ${i.id} „${i.n.de}“ in den Datenkern übernommen.`)}
+ for(const a of f.eintraege){let i=itemById(a.id);
+  if(a.geloescht){if(i&&!i.aus){i.aus=true;let z=a.ersetzt,g=0;while(z&&byId[z]&&byId[z].geloescht&&byId[z].ersetzt&&g++<9)z=byId[z].ersetzt;
+    if(z&&byId[z]&&!byId[z].geloescht){i.ers=z;S.pausch.forEach(p=>(p.c||[]).forEach(c=>{if(c[0]===i.id)c[0]=z}));(S.bew||[]).forEach(b=>{if(b.item===i.id)b.item=z});Object.keys(S.artMap||{}).forEach(k=>{if(S.artMap[k]===i.id)S.artMap[k]=z});
+     S.docs.forEach(d=>(d.pos||[]).forEach(p=>{if(p.kind==='i'&&p.ref===i.id)p.ref=z}));kProt('artikel',`Artikel ${i.id} wurde in der App-Zentrale mit ${z} zusammengeführt – Pauschalen, Lager und Dokumente umgestellt.`)}
+    else kProt('artikel',`Artikel ${i.id} „${i.n.de}“ wurde in der App-Zentrale gelöscht – hier ausgeblendet.`);neu++}continue}
+  if(!i){i={id:a.id,ek:0,n:{de:'',it:'',en:''}};S.items.push(i);neu++;kProt('artikel',`Artikel ${a.id} „${(a.n||{}).de||''}“ aus der App-Zentrale übernommen.`)}
+  const vor=JSON.stringify([i.n,i.lnr,...ART_KOPIE.map(k=>i[k])]);
+  i.n={de:'',it:'',en:'',...(a.n||{})};ART_KOPIE.forEach(k=>{if(a[k]!==undefined)i[k]=clone(a[k])});i.lnr=clone(a.lnr||[]);i.kIn=true;i.aus=false;delete i.ers;
+  if(JSON.stringify([i.n,i.lnr,...ART_KOPIE.map(k=>i[k])])!==vor)neu++}
+ if(dirty){f.geaendert=kNow();await kWrite('artikel.json',f)}K.artKern=true;return neu}
+/* Material eines Projekts für DiCo: geplant (Positionen, Pauschalen aufgelöst) und auf die Baustelle gebucht */
+function projArtikel(P){const plan={},bau={};
+ const add=(M,art,n,menge,e)=>{const k=art||('x:'+n);const r=M[k]||(M[k]={art:art||'',n,menge:0,e:e||'Stk'});r.menge=r2(r.menge+menge)};
+ P.base.pos.filter(inSum).forEach(p=>{const m=+p.menge||0;if(!m)return;
+  if(p.kind==='i'){const it=itemById(p.ref);add(plan,p.ref,it?it.n.de:posName(p,'de'),m,it?it.e:p.e)}
+  else if(p.kind==='p'){const pa=pById(p.ref);(pa&&pa.c||[]).forEach(([id,q])=>{const it=itemById(id);if(it)add(plan,id,it.n.de,r2(m*(+q||0)),it.e)})}});
+ (S.bew||[]).forEach(b=>{if(b.ort!=='b:'+P.root||b.art==='ab')return;const I=lgItem(b.item)||{};const cat=itemById(b.item);add(bau,cat?b.item:'',cat?cat.n.de:(I.n||b.item),+b.menge||0,I.e)});
+ const L=M=>Object.values(M).filter(r=>r.menge>0);return{plan:L(plan),bau:L(bau)}}
+async function artNeuZentrale(){uiConfirm('Neue Artikel legst du in der App-Zentrale an (Stammdaten → Artikel). Sie erscheinen danach hier im Katalog.\nApp-Zentrale jetzt öffnen?',()=>zentraleOeffnen())}
+
 async function kernSync(manuell){if(!kernAn()||KSYNC)return kernSyncInner(manuell);return HTT.sperre(S.kern.pfad,()=>kernSyncInner(manuell))}
 async function kernSyncInner(manuell){
  if(!kernAn()){if(manuell)toast(TAU()?'Datenkern ist nicht verbunden':'Der Datenkern geht nur in der Windows-App');return false}
@@ -1564,6 +1652,8 @@ async function kernSyncInner(manuell){
     else{const r={...kIn(c),id:typ==='personen'?uid():uid(),kid:c.id,quelle:'Datenkern'};if(typ==='personen'&&r.aktiv===undefined)r.aktiv=true;if(typ==='personen'&&!r.lohn)r.lohn='L2';keep.push(r);H[c.id]=kHash(r);neuLokal++;kMark(typ,r.id);kProt(typ,`${cfg.n} „${c.name}“ aus ${c.von||'Datenkern'} übernommen.`)}}
    cfg.set(keep);
    if(dirty){file.eintraege=core;file.geaendert=kNow();await kWrite(cfg.f,file)}}
+  // Artikelstamm (gepflegt in der App-Zentrale)
+  try{neuLokal+=await kArtikelSync()}catch(e){kProt('artikel','Artikelstamm nicht lesbar: '+(e.message||e))}
   // Firma: wird in der App-Zentrale gepflegt – hier nur übernehmen (erstmalig: aus dem Angebots-Assistenten anlegen)
   const ff=(await kRead('firma.json'))||{app:'htt-daten',v:1,typ:'firma',daten:null};const fo=firmaOut();
   if(!ff.daten){ff.daten=fo;ff.geaendert=kNow();ff.von='angebote';await kWrite('firma.json',ff);K.firmaKern=false}
@@ -1580,6 +1670,7 @@ async function kernSyncInner(manuell){
     status:P.docs.some(d=>d.typ==='RE'&&d.sub!=='AK'&&d.sub!=='TR'&&d.sub!=='GS')?'abgerechnet':hasRE?'in Abrechnung':P.docs.some(d=>d.typ==='AB')?'Auftrag':b.status==='abgelehnt'?'abgelehnt':'Angebot',
     dokumente:P.docs.filter(d=>d.nr).map(d=>({typ:d.typ+(d.sub?'-'+d.sub:''),nr:d.nr,datum:d.datum,brutto:r2(totals(d).brutto)})),
     positionen:b.pos.filter(inSum).map(p=>({ref:p.ref||'',n:posName(p,'de'),menge:p.menge,e:(posSrc(p)||{}).e||p.e||'',g:(posSrc(p)||{}).g||''}))};
+   {const pa=projArtikel(P);o.artikelPlan=pa.plan;o.artikelBaustelle=pa.bau}
    const h=JSON.stringify(o);if(HP[id]===h&&pById[id]&&!pById[id].geloescht)return;
    const c=pById[id];if(c){Object.assign(c,o,{geloescht:false,geaendert:kNow(),von:'angebote'})}else{const n={id,...o,geaendert:kNow(),von:'angebote'};pc.push(n);pById[id]=n}HP[id]=h;pd=true});
   {const dm={};pc.forEach(c=>{if(!c.geloescht&&(c.dico||[]).length)dm[c.id]=c.dico});if(JSON.stringify(dm)!==JSON.stringify(K.dico||{})){K.dico=dm;neuLokal++}}
@@ -1686,7 +1777,7 @@ const ORTN={mag:'Magazin',fz:'Fahrzeug'};
 const ortName=o=>ORTN[o]||(o&&o.startsWith('b:')?'Baustelle '+((()=>{const r=o.slice(2),P=projects().find(x=>x.root===r);return P?(pnrOf(r)||'')+' '+(P.base.betreff||''):'?'})()).trim():o);
 let LTAB='mag',LSUCH='';
 const lgItem=k=>{if(!k)return null;if(k.startsWith('x:')){const f=(S.lagerFrei||{})[k]||{};return{n:f.n||k.slice(2),e:f.e||'Stk',ek:f.ek||0}}const it=itemById(k);return it?{n:it.n.de,e:it.e,ek:it.ek||0}:{n:'(gelöschter Artikel)',e:'Stk',ek:0}};
-function lgKey(name,e){name=String(name||'').trim();if(!name)return '';const it=S.items.find(i=>i.n.de.toLowerCase()===name.toLowerCase());if(it)return it.id;
+function lgKey(name,e){name=String(name||'').trim();if(!name)return '';const it=S.items.find(i=>!i.aus&&i.n.de.toLowerCase()===name.toLowerCase())||S.items.find(i=>i.n.de.toLowerCase()===name.toLowerCase());if(it)return it.ers||it.id;
  const k='x:'+name.toLowerCase().replace(/\s+/g,' ');S.lagerFrei=S.lagerFrei||{};if(!S.lagerFrei[k])S.lagerFrei[k]={n:name,e:e||'Stk'};return k}
 function ekLast(k,bis){let best=null;(S.bew||[]).forEach(b=>{if(b.item===k&&b.ek>0&&(!bis||b.d<=bis)&&(!best||b.d>=best.d))best=b});return best?best.ek:(lgItem(k)||{}).ek||0}
 function bestand(bis){const M={};(S.bew||[]).forEach(b=>{if(bis&&b.d>bis)return;const k=b.ort+'|'+b.item;M[k]=r2((M[k]||0)+b.menge)});return M}
@@ -1845,7 +1936,7 @@ function impDatei(){const f=$('#fileIn');f.value='';f.removeAttribute('capture')
   closeModal();IM={docs,i:0};impDraw()};f.click()}
 function impLiefId(D){if(D.liefId)return D.liefId;const p=String(D.piva||'').replace(/\D/g,'');let l=p&&S.lief.find(x=>String(x.piva||'').replace(/\D/g,'')===p);if(!l&&D.lief){const n=String(D.lief).toLowerCase().replace(/[^a-z0-9]/g,'');l=S.lief.find(x=>{const m=String(x.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');return m&&n&&(n.startsWith(m)||m.startsWith(n))})}return l?l.id:''}
 function impPrep(D){if(D.prep)return;D.prep=true;D.liefId=impLiefId(D);D.ziel=D.ziel||'mag';D.ausgabe=D.src!=='tab';D.root='';
- D.lines.forEach(l=>{l.e=unitMap(l.e);const mk=(D.liefId||D.lief||'')+'|'+(l.code||l.t.toLowerCase());const m=(S.artMap||{})[mk];const it=m&&itemById(m)?itemById(m):S.items.find(i=>i.n.de.toLowerCase()===l.t.toLowerCase());
+ D.lines.forEach(l=>{l.e=unitMap(l.e);const mk=(D.liefId||D.lief||'')+'|'+(l.code||l.t.toLowerCase());const m=(S.artMap||{})[mk];const it=(m&&itemById(m)&&!itemById(m).aus?itemById(m):null)||(l.code&&artByLnr(D.liefId,l.code))||S.items.find(i=>!i.aus&&i.n.de.toLowerCase()===l.t.toLowerCase());
   l.art=it?it.n.de:l.t;l.on=l.mat!==false;l.ort=l.ort||'';})}
 function impDraw(){const D=IM.docs[IM.i];impPrep(D);const dup=D.nr&&S.waren.some(w=>w.beleg===D.nr&&(!D.liefId||w.liefId===D.liefId));
  const ortOpts=(v,leer)=>`${leer?`<option value="">wie oben</option>`:''}${lgOrte().map(([o,n])=>`<option value="${esc(o)}" ${o===v?'selected':''}>${esc(n)}</option>`).join('')}`;
@@ -1864,7 +1955,7 @@ function impDraw(){const D=IM.docs[IM.i];impPrep(D);const dup=D.nr&&S.waren.some
 function impBuchen(){const D=IM.docs[IM.i];D.liefId=$('#imL').value;D.nr=$('#imN').value.trim();D.d=$('#imD').value||today();D.ziel=$('#imO').value;D.ausgabe=$('#imA').checked;
  if(!D.liefId&&D.lief&&D.ausgabe){const id=uid();S.lief.push({id,name:D.lief,piva:D.piva||'',strasse:'',plz:'',ort:'',tel:'',email:'',notiz:'aus Import'});D.liefId=id}
  const lf=S.lief.find(l=>l.id===D.liefId)||{},wid=uid();if(lf.id&&D.piva&&!lf.piva)lf.piva=D.piva;let n=0;S.artMap=S.artMap||{};
- D.lines.filter(l=>l.on&&l.q).forEach(l=>{const k=lgKey(l.art,l.e);if(!k)return;if(!k.startsWith('x:')&&l.art!==l.t)S.artMap[(D.liefId||D.lief||'')+'|'+(l.code||l.t.toLowerCase())]=k;
+ D.lines.filter(l=>l.on&&l.q).forEach(l=>{const k=lgKey(l.art,l.e);if(!k)return;if(!k.startsWith('x:')&&l.art!==l.t)S.artMap[(D.liefId||D.lief||'')+'|'+(l.code||l.t.toLowerCase())]=k;if(!k.startsWith('x:')&&l.code&&D.liefId)artLnrMerken(k,D.liefId,l.code);
   if(k.startsWith('x:')&&l.ep)S.lagerFrei[k].ek=l.ep;bewAdd({d:D.d,ort:l.ort||D.ziel,item:k,menge:l.q,ek:l.ep||ekLast(k),art:'zu',text:[D.src==='xml'?'E-Rechnung':D.src==='pdf'?'PDF':'Import',D.nr,lf.name].filter(Boolean).join(' '),ref:wid});n++});
  if(D.ausgabe){const br=D.byRate||(()=>{const s=D.lines.reduce((a,l)=>a+(l.gp||r2(l.q*(l.ep||0))),0);return s?{22:r2(s)}:null})();
   if(br){const tot=r2(Object.values(br).reduce((a,b)=>a+b,0));const z=D.ziel.startsWith('b:')?D.ziel.slice(2):'';S.waren.push({id:wid,root:z,d:D.d,liefId:D.liefId,lief:lf.name||D.lief||'',beleg:D.nr,b:tot,byRate:br,pos:'',t2:`${n} Artikel → Lager (${D.file||'Import'})`,lager:{ort:D.ziel,n}})}}

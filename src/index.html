@@ -824,7 +824,7 @@ function kundenOptions(sel){return `<option value="">– Kunde wählen –</opti
 function wKunde(){const d=W.doc;return `<div class="card"><h3>Für wen ist das Angebot?</h3>
  <div class="grid"><div class="field"><label>Kunde</label><select onchange="W.doc.kundeId=this.value;W.doc.kontaktId='';const k=kById(this.value);W.doc.radrId=k&&k.radrStd&&W.doc.typ!=='AN'?k.radrStd:'';if(k&&k.lang)W.doc.lang=k.lang;render()">${kundenOptions(d.kundeId)}</select></div>${(()=>{const k=kById(d.kundeId);if(!k)return '';const KT=k.kontakte||[],RA=k.radr||[];return `${KT.length?`<div class="field"><label>z. Hd. (Ansprechpartner)</label><select onchange="W.doc.kontaktId=this.value">${['<option value="">– ohne –</option>',...KT.map(c=>`<option value="${c.id}" ${d.kontaktId===c.id?'selected':''}>${esc(c.name)}${c.rolle?' – '+esc(c.rolle):''}</option>`)].join('')}</select></div>`:''}${RA.length?`<div class="field"><label>Rechnungsadresse</label><select onchange="W.doc.radrId=this.value">${[`<option value="">${esc(k.name)} (Hauptadresse)</option>`,...RA.map(r=>`<option value="${r.id}" ${d.radrId===r.id?'selected':''}>${esc(r.bez||r.name)}</option>`)].join('')}</select></div>`:''}`})()}
  <div class="field"><label>Betreff / Bauvorhaben</label><input value="${esc(d.betreff)}" oninput="W.doc.betreff=this.value" placeholder="z. B. Badumbau Wohnung 2. OG"></div>
- <div class="field"><label>Baustelle / Lieferadresse (falls abweichend)</label><input value="${esc(d.baustelle||'')}" oninput="W.doc.baustelle=this.value" placeholder="z. B. Hauptstraße 5, 39025 Naturns"></div>
+ ${stoFeld(d,'Baustelle / Lieferadresse (falls abweichend)','z. B. Hauptstraße 5, 39025 Naturns')}
  <div class="field"><label>Sprache des Angebots</label><select onchange="W.doc.lang=this.value">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${d.lang===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
  <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="kundeForm(null,true)">+ Neuer Kunde</button><button class="btn sec sm" onclick="dicoImport(true)">Kunden aus DiCo Manager lesen</button></div></div>
  ${nav('',"if(!W.doc.kundeId){uiConfirm('Ohne Kunde fortfahren?',()=>{W.step=2;render()});return}W.step=2;render()")}`}
@@ -906,7 +906,7 @@ function wAbschluss(){const d=W.doc,t=totals(d),l=d.lang;if(!d.einl&&!d.schluss&
   <div class="field"><label>Sprache</label><select onchange="W.doc.lang=this.value;render()">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${l===k?'selected':''}>${v}</option>`).join('')}</select></div>
   <div class="field"><label>Betreff</label><input value="${esc(d.betreff)}" oninput="W.doc.betreff=this.value"></div>
   <div class="field"><label>Datum</label><input type="date" value="${d.datum}" onchange="W.doc.datum=this.value"></div>
-  <div class="field"><label>Baustelle / Lieferadresse</label><input value="${esc(d.baustelle||'')}" oninput="W.doc.baustelle=this.value" placeholder="nur wenn abweichend"></div>
+  ${stoFeld(d,'Baustelle / Lieferadresse','nur wenn abweichend')}
   ${d.typ==='LS'?`<div class="field"><label>Lieferdatum</label><input type="date" value="${d.lieferdatum||d.datum}" onchange="W.doc.lieferdatum=this.value"></div>`:''}
   ${d.typ==='RE'?`<div class="field"><label>Fällig am</label><input type="date" value="${faelligOf(d)}" onchange="W.doc.faellig=this.value"></div>`:''}
   ${d.typ==='AN'?`<div class="field"><label>Gültig bis</label><input type="date" value="${d.gueltig}" onchange="W.doc.gueltig=this.value"></div>`:''}
@@ -1406,17 +1406,17 @@ function handyMerge(j,still){let nz=0,nb=0,dup=0,lost=0;const roots=new Set(proj
  (j.belege||[]).forEach(b=>{if(S.waren.some(x=>x.id===b.id)){dup++;return}const l=S.lief.find(x=>x.id===b.lief);S.waren.push({id:b.id,root:b.root,d:b.d,liefId:l?l.id:'',lief:l?l.name:'',beleg:'',b:0,pos:'',t2:b.n||'',foto:b.foto,pruefen:true,von:j.von});nb++});
  if(!save())return{nz:0,nb:0};if(still)return{nz,nb};closeModal();uiAlert(`Import von ${j.von||'Handy'}: ${nz} Stundeneinträge, ${nb} Lieferscheine.${dup?`\n${dup} waren schon importiert und wurden übersprungen.`:''}${lost?`\n${lost} Einträge gehören zu einem Projekt, das es hier nicht mehr gibt.`:''}${nb?'\n\nDie Lieferscheine findest du unter „Heute zu erledigen“ bzw. im Projekt mit „⚠ prüfen“.':''}`);render()}
 function setDefShow(k,v){S.settings.show=Object.assign({},DEF_SHOW,S.settings.show||{});S.settings.show[k]=v;save();render()}
-function vSettings(m){const s=S.settings;const fld=(k,l,t='text')=>`<div class="field"><label>${l}</label><input type="${t}" value="${esc(s[k])}" onchange="S.settings.${k}=${t==='number'?'pn(this.value)':'this.value'};save()"></div>`;
+function vSettings(m){const s=S.settings;const fld=(k,l,t='text')=>`<div class="field"><label>${l}</label><input type="${t}" value="${esc(s[k])}" ${firmaZ()&&FIRMA_F.includes(k)?'readonly tabindex="-1" style="background:var(--bg,#f3f5f8);color:var(--mut,#64748b)"':''} onchange="S.settings.${k}=${t==='number'?'pn(this.value)':'this.value'};save()"></div>`;
  m.innerHTML=`<h2>Einstellungen</h2>
-<div class="card"><div class="row"><h3 style="margin:0">Briefkopf &amp; Logo</h3><span class="sp"></span><button class="btn sec sm" onclick="dicoFirma()">Logo + Firmendaten aus DiCo-Sicherung übernehmen</button></div>
+<div class="card"><div class="row"><h3 style="margin:0">Briefkopf &amp; Logo</h3><span class="sp"></span>${firmaZ()?'':'<button class="btn sec sm" onclick="dicoFirma()">Logo + Firmendaten aus DiCo-Sicherung übernehmen</button>'}</div>
  <div class="grid" style="margin-top:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)"><div>
   <div class="field"><label>Gestaltung</label><select onchange="S.settings.kopf=this.value;save();render()"><option value="vorschlag" ${s.kopf==='vorschlag'?'selected':''}>Vorschlag: Logo links, Firmendaten rechts, Zierlinie unten</option><option value="klassisch" ${s.kopf==='klassisch'?'selected':''}>Klassisch: Firmenname/Logo links, Steuerdaten rechts</option><option value="text" ${s.kopf==='text'?'selected':''}>Nur Text, ohne Logo</option></select></div>
   <div class="row" style="margin-top:10px"><div class="field"><label>Akzentfarbe</label><input type="color" value="${esc(s.akzent||'#d90746')}" onchange="S.settings.akzent=this.value;save();render()" style="width:70px;height:36px;padding:2px"></div><label class="chk"><input type="checkbox" ${s.linie?'checked':''} onchange="S.settings.linie=this.checked;save();render()">Zierlinie mit Symbolen unten</label></div>
   <div class="field" style="margin-top:10px"><label>Logo</label><div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;min-height:60px">${logoSrc()?`<img src="${logoSrc()}" style="max-height:60px;max-width:100%">`:'<span class="mut">kein Logo</span>'}</div>
-  <div class="row" style="margin-top:6px"><button class="btn sec sm" onclick="pickImg(u=>{S.settings.logo=u;save();render()})">Logo hochladen</button><button class="btn sec sm" onclick="S.settings.logo='std';save();render()">HTT-Logo</button><button class="btn sec sm" onclick="S.settings.logo='';save();render()">ohne Logo</button></div></div>
+  <div class="row" style="margin-top:6px">${firmaZ()?'<span class="mut" style="font-size:12px">Logo wird in der App-Zentrale gepflegt.</span>':`<button class="btn sec sm" onclick="pickImg(u=>{S.settings.logo=u;save();render()})">Logo hochladen</button>`}${firmaZ()?'':`<button class="btn sec sm" onclick="S.settings.logo='std';save();render()">HTT-Logo</button><button class="btn sec sm" onclick="S.settings.logo='';save();render()">ohne Logo</button>`}</div></div>
  </div><div><div class="mut" style="margin-bottom:4px">Vorschau Briefkopf</div><div class="kopfprev" style="border:1px solid var(--line);border-radius:6px;height:150px;overflow:hidden"><div style="transform:scale(.62);transform-origin:top left;width:161%">${docHTML({typ:'AN',nr:'AN-Muster',datum:today(),gueltig:addDays(today(),30),lang:'de',kundeId:(S.kunden[0]||{}).id,pos:[],rabatt:0,iva:22,show:{fuss:false,sig:false,netto:false,mwst:false}})}</div></div></div></div></div>
- <div class="card"><h3>Firma (Briefkopf und SDI)</h3><div class="grid">${fld('firma','Firmenname')}${fld('marke','Marke / Zusatz (z. B. Haustechnik Tappeiner)')}${fld('sdiEigen','Eigener SDI-Empfängerkodex')}${fld('strasse','Straße')}${fld('plz','PLZ')}${fld('ort','Ort')}${fld('prov','Provinz')}${fld('piva','MwSt.-Nr. (Partita IVA)')}${fld('cf','Steuernummer (Codice Fiscale)')}${fld('tel','Telefon')}${fld('email','E-Mail')}${fld('iban','IBAN')}
- <div class="field"><label>Steuerregime (SDI)</label><select onchange="S.settings.regime=this.value;save()"><option value="RF01" ${s.regime==='RF01'?'selected':''}>RF01 – Ordinario</option><option value="RF19" ${s.regime==='RF19'?'selected':''}>RF19 – Forfettario (noch nicht vollständig unterstützt)</option></select></div></div></div>
+ <div class="card"><div class="row"><h3 style="margin:0">Firma (Briefkopf und SDI)</h3><span class="sp"></span>${firmaZ()?'<button class="btn sec sm" onclick="zentraleOeffnen()">In der App-Zentrale ändern</button>':''}</div>${firmaZ()?'<div class="mut" style="margin:6px 0 4px;font-size:12.5px">🔗 Die Firmendaten gelten für alle Apps und werden in der App-Zentrale (Stammdaten → Firma) gepflegt.</div>':''}<div class="grid ${firmaZ()?'firmaRO':''}">${fld('firma','Firmenname')}${fld('marke','Marke / Zusatz (z. B. Haustechnik Tappeiner)')}${fld('sdiEigen','Eigener SDI-Empfängerkodex')}${fld('strasse','Straße')}${fld('plz','PLZ')}${fld('ort','Ort')}${fld('prov','Provinz')}${fld('piva','MwSt.-Nr. (Partita IVA)')}${fld('cf','Steuernummer (Codice Fiscale)')}${fld('tel','Telefon')}${fld('email','E-Mail')}${fld('iban','IBAN')}
+ <div class="field"><label>Steuerregime (SDI)</label><select ${firmaZ()?'disabled':''} onchange="S.settings.regime=this.value;save()"><option value="RF01" ${s.regime==='RF01'?'selected':''}>RF01 – Ordinario</option><option value="RF19" ${s.regime==='RF19'?'selected':''}>RF19 – Forfettario (noch nicht vollständig unterstützt)</option></select></div></div></div>
  <div class="card"><h3>Kalkulation</h3><div class="grid">${fld('aufschlag','Materialaufschlag (%)','number')}
  <div class="field"><label>MwSt. Standard</label><select onchange="S.settings.iva=this.value==='RC'?'RC':+this.value;save()">${[22,10,4,'RC'].map(v=>`<option ${String(s.iva)===String(v)?'selected':''}>${v}</option>`).join('')}</select></div>${fld('benutzer','Dein Name (für Änderungsprotokoll)')}${fld('tage','Angebot gültig (Tage)','number')}${fld('ziel','Zahlungsziel Rechnungen (Tage)','number')}
  <div class="field"><label>Standardsprache</label><select onchange="S.settings.lang=this.value;save()">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${s.lang===k?'selected':''}>${v}</option>`).join('')}</select></div></div></div>
@@ -1503,6 +1503,33 @@ async function kRead(name){const p=pjoin(S.kern.pfad,name);if(!(await inv('path_
 async function kWrite(name,obj){await inv('write_text',{path:pjoin(S.kern.pfad,name),data:JSON.stringify(obj,null,1)})}
 const kEmpty=typ=>({app:'htt-daten',v:1,typ,eintraege:[]});
 function kNextId(pre,list){let mx=0;list.forEach(c=>{const m=String(c.id||'').match(/-(\d+)$/);if(m&&String(c.id).startsWith(pre+'-'))mx=Math.max(mx,+m[1])});return `${pre}-${String(mx+1).padStart(4,'0')}`}
+const firmaZ=()=>kernAn()&&!!(S.kern&&S.kern.firmaKern);
+async function zentraleOeffnen(){const c=await HTT.cfg();if(c&&c.zentraleExe){try{await inv('open_path',{path:c.zentraleExe});return}catch(e){}}uiAlert('Bitte die App-Zentrale starten und dort unter „Stammdaten“ ändern.')}
+/* --- Anlagenstandorte (Datenkern standorte.json) --- */
+const stoAdr=s=>[[s.street,s.nr].filter(Boolean).join(' '),[s.scala&&'Stiege '+s.scala,s.piano&&'Stock '+s.piano,s.interno&&'Top '+s.interno].filter(Boolean).join(', '),[s.plz,s.comune].filter(Boolean).join(' ')].filter(x=>x&&x.trim()).join(', ');
+const stoTxt=s=>(s.label?s.label+' – ':'')+stoAdr(s);
+const stoN=x=>String(x||'').toLowerCase().replace(/ß/g,'ss').replace(/strasse|str\./g,'str').replace(/[^a-z0-9äöü]/g,'');
+const STO_F=[['label','Bezeichnung (z. B. Wohnhaus, Halle)'],['street','Straße'],['nr','Nr.'],['scala','Stiege'],['piano','Stock'],['interno','Wohnung / Top'],['plz','PLZ'],['comune','Gemeinde'],['prov','Prov.'],['kataster','Katasterdaten (Bp./Gp., Sub)'],['owner','Eigentümer']];
+function stoFeld(d,lab,ph){const k=kById(d.kundeId);const L=kernAn()&&k&&k.kid?(S.kstd||[]).filter(s=>s.kunde===k.kid):[];
+ if(d.standortId&&!L.some(s=>s.id===d.standortId)&&kernAn()&&S.kstd){const s=S.kstd.find(x=>x.id===d.standortId);if(s)L.push(s)}
+ const sel=kernAn()&&k?`<div class="row" style="margin-bottom:6px"><select id="stoSel" style="flex:1" onchange="stoWahl(this.value)"><option value="">${L.length?'– Standort wählen oder frei eingeben –':'– noch kein Standort für diesen Kunden –'}</option>${L.map(s=>`<option value="${s.id}" ${d.standortId===s.id?'selected':''}>${esc(stoTxt(s))}</option>`).join('')}</select><button class="btn sec sm" type="button" onclick="stoNeu()">+ neuer Standort</button></div>`:'';
+ return `<div class="field"><label>${lab}</label>${sel}<input id="baustIn" value="${esc(d.baustelle||'')}" oninput="W.doc.baustelle=this.value;W.doc.standortId='';const s=document.getElementById('stoSel');if(s)s.value=''" placeholder="${esc(ph)}"></div>`}
+function stoWahl(id){const s=(S.kstd||[]).find(x=>x.id===id);W.doc.standortId=s?id:'';if(s)W.doc.baustelle=stoAdr(s);const i=document.getElementById('baustIn');if(i)i.value=W.doc.baustelle||''}
+async function stoNeu(){const k=kById(W.doc.kundeId);if(!k)return uiAlert('Bitte zuerst den Kunden wählen.');
+ const v={comune:k.ort||'',plz:k.plz||'',prov:k.prov||'BZ',owner:k.name||''};const m=String(W.doc.baustelle||'').match(/^([^,\d]+?)\s+(\d+\w*)\s*(?:,\s*(\d{5})?\s*(.+))?$/);if(m){v.street=m[1].trim();v.nr=m[2];if(m[3])v.plz=m[3];if(m[4])v.comune=m[4].trim()}
+ openModal('Neuer Anlagenstandort für '+k.name,`<div class="mut" style="margin-bottom:8px">Wird im Datenkern gespeichert und steht damit auch in DiCo und den anderen Apps zur Verfügung. Ändern geht später in der App-Zentrale.</div><div class="grid">${STO_F.map(([f,l])=>`<div class="field"><label>${l}</label><input class="stoF" data-f="${f}" value="${esc(v[f]||'')}"></div>`).join('')}</div>`,
+  `<button class="btn sec" onclick="closeModal()">Abbrechen</button><button class="btn" onclick="stoNeuSpeichern()">Anlegen</button>`,true)}
+async function stoNeuSpeichern(){const v={};document.querySelectorAll('.stoF').forEach(i=>v[i.dataset.f]=i.value.trim());if(!v.street&&!v.label)return toast('Bitte Straße oder Bezeichnung angeben');
+ let k=kById(W.doc.kundeId);if(!k)return;
+ try{if(!k.kid)await kernSync(false);k=kById(W.doc.kundeId);if(!k||!k.kid)throw new Error('Kunde ist noch nicht im Datenkern');
+  let neu;await HTT.sperre(S.kern.pfad,async()=>{const f=(await kRead('standorte.json'))||kEmpty('standorte');f.eintraege=f.eintraege||[];
+   const dup=f.eintraege.find(s=>!s.geloescht&&s.kunde===k.kid&&stoN(s.street)===stoN(v.street)&&stoN(s.nr)===stoN(v.nr)&&stoN(s.interno)===stoN(v.interno)&&stoN(s.comune)===stoN(v.comune));
+   if(dup){neu=dup;return}
+   neu={id:kNextId('S',f.eintraege),kunde:k.kid};STO_F.forEach(([x])=>neu[x]=v[x]||'');neu.geaendert=kNow();neu.von='angebote';f.eintraege.push(neu);f.geaendert=kNow();await kWrite('standorte.json',f);
+   S.kstd=f.eintraege.filter(s=>!s.geloescht)});
+  if(!S.kstd.some(s=>s.id===neu.id))S.kstd.push(neu);
+  W.doc.standortId=neu.id;W.doc.baustelle=stoAdr(neu);closeModal();save();render();toast('Standort '+neu.id+' angelegt')}
+ catch(e){uiAlert('Standort konnte nicht angelegt werden:\n'+(e.message||e))}}
 function firmaOut(){const s=S.settings,o={};FIRMA_F.forEach(k=>o[k]=k==='logo'?(s.logo==='std'?IMG_LOGO:(s.logo||'')):(s[k]??''));return o}
 function firmaIn(c){FIRMA_F.forEach(k=>{if(!(k in c))return;S.settings[k]=k==='logo'?(c.logo===IMG_LOGO?'std':c.logo):c[k]})}
 
@@ -1518,6 +1545,10 @@ async function kernSyncInner(manuell){
    for(const r of L){
     if(!r.kid){r.kid=kNextId(cfg.pre,core);const c={...kOut(r),id:r.kid,geaendert:kNow(),von:'angebote'};core.push(c);byId[c.id]=c;H[r.kid]=kHash(r);dirty=true;inKern++;keep.push(r);continue}
     const c=byId[r.kid];
+    if(typ==='kunden'&&c&&c.geloescht&&c.ersetzt){let z=c.ersetzt,g=0;while(byId[z]&&byId[z].geloescht&&byId[z].ersetzt&&g++<9)z=byId[z].ersetzt;const zc=byId[z];
+     if(zc&&!zc.geloescht){const r2=L.find(x=>x!==r&&x.kid===z)||keep.find(x=>x!==r&&x.kid===z);delete H[r.kid];neuLokal++;
+      if(r2){S.docs.forEach(d=>{if(d.kundeId===r.id)d.kundeId=r2.id});(S.wart||[]).forEach(w=>{if(w.kundeId===r.id)w.kundeId=r2.id});if(W&&W.doc&&W.doc.kundeId===r.id)W.doc.kundeId=r2.id;kProt(typ,`Kunde „${r.name}“ wurde in der App-Zentrale mit „${r2.name}“ zusammengeführt – Dokumente umgestellt.`);continue}
+      const id=r.id,q=r.quelle,nm=r.name;Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,kIn(zc),{id,kid:z});if(q)r.quelle=q;H[z]=kHash(r);kMark(typ,id);kProt(typ,`Kunde „${nm}“ wurde in der App-Zentrale mit ${z} zusammengeführt.`);keep.push(r);continue}}
     if(!c){const c2={...kOut(r),id:r.kid,geaendert:kNow(),von:'angebote'};core.push(c2);byId[r.kid]=c2;H[r.kid]=kHash(r);dirty=true;keep.push(r);continue}
     if(c.geloescht){if(cfg.used(r.id)){c.geloescht=false;Object.assign(c,kOut(r),{geaendert:kNow(),von:'angebote'});H[r.kid]=kHash(r);dirty=true;kProt(typ,`${cfg.n} „${r.name}“ wurde in einer anderen App gelöscht, wird hier aber noch verwendet – wiederhergestellt.`);keep.push(r)}
      else{delete H[r.kid];kProt(typ,`${cfg.n} „${r.name}“ in einer anderen App gelöscht – hier entfernt.`);neuLokal++}continue}
@@ -1533,18 +1564,19 @@ async function kernSyncInner(manuell){
     else{const r={...kIn(c),id:typ==='personen'?uid():uid(),kid:c.id,quelle:'Datenkern'};if(typ==='personen'&&r.aktiv===undefined)r.aktiv=true;if(typ==='personen'&&!r.lohn)r.lohn='L2';keep.push(r);H[c.id]=kHash(r);neuLokal++;kMark(typ,r.id);kProt(typ,`${cfg.n} „${c.name}“ aus ${c.von||'Datenkern'} übernommen.`)}}
    cfg.set(keep);
    if(dirty){file.eintraege=core;file.geaendert=kNow();await kWrite(cfg.f,file)}}
-  // Firma
-  const ff=(await kRead('firma.json'))||{app:'htt-daten',v:1,typ:'firma',daten:null};const fo=firmaOut(),hl=kHash(fo);
-  if(!ff.daten){ff.daten=fo;ff.geaendert=kNow();ff.von='angebote';K.h.firma=hl;await kWrite('firma.json',ff)}
-  else{const hc=kHash(ff.daten),lok=hl!==K.h.firma,ker=hc!==K.h.firma;
-   if(hl===hc)K.h.firma=hl;
-   else if(ker&&!lok){firmaIn(ff.daten);K.h.firma=kHash(firmaOut());kProt('firma','Firmendaten aus '+(ff.von||'Datenkern')+' aktualisiert.');neuLokal++}
-   else{if(lok&&ker)kProt('firma','Firmendaten hier und in '+(ff.von||'einer anderen App')+' geändert – Stand aus dem Angebots-Assistenten übernommen.');ff.daten=Object.assign(ff.daten,fo);ff.geaendert=kNow();ff.von='angebote';K.h.firma=hl;await kWrite('firma.json',ff)}}
+  // Firma: wird in der App-Zentrale gepflegt – hier nur übernehmen (erstmalig: aus dem Angebots-Assistenten anlegen)
+  const ff=(await kRead('firma.json'))||{app:'htt-daten',v:1,typ:'firma',daten:null};const fo=firmaOut();
+  if(!ff.daten){ff.daten=fo;ff.geaendert=kNow();ff.von='angebote';await kWrite('firma.json',ff);K.firmaKern=false}
+  else{const kf={};FIRMA_F.forEach(k=>kf[k]=ff.daten[k]??'');if(!kf.regime)kf.regime=S.settings.regime||'RF01';if(kHash(kf)!==kHash(fo)){firmaIn(kf);neuLokal++;kProt('firma','Firmendaten aus '+(ff.von==='app-zentrale'?'der App-Zentrale':ff.von||'dem Datenkern')+' übernommen.')}K.firmaKern=true}
+  K.h.firma=kHash(firmaOut());
+  // Anlagenstandorte (gepflegt in der App-Zentrale, hier nur lesen)
+  try{const sf=await kRead('standorte.json');S.kstd=((sf&&sf.eintraege)||[]).filter(s=>!s.geloescht);S.kstdAlle=((sf&&sf.eintraege)||[]).filter(s=>s.geloescht&&s.ersetzt).map(s=>[s.id,s.ersetzt])}catch(e){}
+  (S.kstdAlle||[]).forEach(([a,b])=>S.docs.forEach(d=>{if(d.standortId===a)d.standortId=b}));
   // Projekte (Quelle: Angebots-Assistent; fremde Felder wie Pläne/Erklärungen bleiben erhalten)
   pnrAll();const pf=(await kRead('projekte.json'))||kEmpty('projekte');const pc=pf.eintraege||[],pById={};pc.forEach(c=>pById[c.id]=c);let pd=false;const HP=K.h.projekte=K.h.projekte||{};const aktiv=new Set();
   projects().forEach(P=>{const id=pnrOf(P.root);if(!id)return;aktiv.add(id);const b=P.base,k=kById(b.kundeId),hasRE=P.docs.some(d=>d.typ==='RE');
    const gw=[...new Set(b.pos.map(p=>{const s=posSrc(p);return s&&s.g}).filter(Boolean))];
-   const o={ordner:pjoin('Projekte',id),kunde:k?(k.kid||''):'',kundeName:k?k.name:'',titel:b.betreff||'',baustelle:b.baustelle||'',gewerke:gw,
+   const o={ordner:pjoin('Projekte',id),kunde:k?(k.kid||''):'',kundeName:k?k.name:'',titel:b.betreff||'',baustelle:b.baustelle||'',standort:b.standortId||'',gewerke:gw,
     status:P.docs.some(d=>d.typ==='RE'&&d.sub!=='AK'&&d.sub!=='TR'&&d.sub!=='GS')?'abgerechnet':hasRE?'in Abrechnung':P.docs.some(d=>d.typ==='AB')?'Auftrag':b.status==='abgelehnt'?'abgelehnt':'Angebot',
     dokumente:P.docs.filter(d=>d.nr).map(d=>({typ:d.typ+(d.sub?'-'+d.sub:''),nr:d.nr,datum:d.datum,brutto:r2(totals(d).brutto)})),
     positionen:b.pos.filter(inSum).map(p=>({ref:p.ref||'',n:posName(p,'de'),menge:p.menge,e:(posSrc(p)||{}).e||p.e||'',g:(posSrc(p)||{}).g||''}))};

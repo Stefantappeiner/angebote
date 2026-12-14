@@ -1124,7 +1124,7 @@ function hydraulikDatei(){pickFile('.csv,.json,.txt',(txt,name)=>{let rows=[];tr
 function hydRowsInsert(rows){rows=rows.filter(r=>r.n);if(!rows.length){uiAlert('Keine Materialzeilen gefunden.');return}
  W.doc.pos.push({id:uid(),kind:'t',g:'',text:W.doc.lang==='it'?'Materiale da schema idraulico':W.doc.lang==='en'?'Material from hydraulic schematic':'Material laut Hydraulikschema'});let miss=0;
  rows.forEach(r=>{const low=r.n.toLowerCase();const it=S.items.find(i=>i.n.de.toLowerCase()===low)||S.items.find(i=>low.includes(i.n.de.toLowerCase())||i.n.de.toLowerCase().includes(low));
-  if(it){const p=mkI(it.id,r.q||1);p.text=r.n;W.doc.pos.push(p)}else{miss++;W.doc.pos.push({id:uid(),kind:'f',text:r.n,e:UNITS[r.e]?r.e:'Stk',menge:r.q||1,ep:0,warn:true})}});
+  if(it){const p=mkI(it.id,r.q||1);p.text=r.n;if(r.k)p.hk=r.k;W.doc.pos.push(p)}else{miss++;W.doc.pos.push({id:uid(),kind:'f',text:r.n,e:UNITS[r.e]?r.e:'Stk',menge:r.q||1,ep:0,warn:true,...(r.k?{hk:r.k}:{})})}});
  toast(`${rows.length} Materialzeilen übernommen${miss?`, ${miss} ohne Preis`:''}`);render()}
 /* --- Hydraulikschema über den Datenkern --- */
 const hydOf=root=>{const n=pnrOf(root);return n?((S.kern&&S.kern.hyd)||{})[n]||null:null};
@@ -1133,9 +1133,26 @@ function hydDialog(H){const M=H.material||[],schon=W.doc.pos.some(p=>p.kind==='t
  ${schon?'<div class="info" style="background:#fff6e5;border-color:#f5c26b">Achtung: In diesem Dokument ist schon eine Materialliste aus dem Hydraulikschema – sie wird zusätzlich angehängt.</div>':''}
  <div style="max-height:45vh;overflow:auto"><table><tr><th>Gruppe</th><th>Bezeichnung</th><th>Dim.</th><th class="r">Menge</th></tr>${M.map(r=>`<tr><td class="mut">${esc(r.grp||'')}</td><td>${esc(r.name)}${r.typ?` <span class="mut">${esc(r.typ)}</span>`:''}</td><td>${esc(r.dim||'')}</td><td class="r">${esc(r.menge)} ${esc(r.einheit||'')}</td></tr>`).join('')}</table></div>`,
  `<button class="btn sec sm" onclick="closeModal();hydraulikDatei()">Andere Datei wählen…</button><button class="btn sec sm" onclick="closeModal()">Abbrechen</button><button class="btn sm" onclick="closeModal();hydKernUebernehmen()">${M.length} Positionen übernehmen</button>`,true)}
-function hydKernUebernehmen(){const H=hydOf(rootOf(W.doc));if(!H)return;hydRowsInsert((H.material||[]).map(r=>({n:[r.name,r.dim].filter(Boolean).join(' '),q:pn(r.menge),e:r.einheit||'Stk'})))}
+const hydKey=r=>[r.grp||'',r.name||'',r.dim||'',r.typ||''].join('|');
+const hydSnap=H=>(H.material||[]).map(r=>({k:hydKey(r),n:[r.name,r.dim].filter(Boolean).join(' '),q:pn(r.menge),e:r.einheit||'Stk'}));
+function hydKernUebernehmen(){const H=hydOf(rootOf(W.doc));if(!H)return;const S_=hydSnap(H);hydRowsInsert(S_.map(r=>({...r})));W.doc.hydImp={rev:H.rev||0,datum:H.datum,m:S_}}
+function hydDiff(alt,neu){const A={},N={};alt.forEach(r=>A[r.k]=r);neu.forEach(r=>N[r.k]=r);
+ return{neu:neu.filter(r=>!A[r.k]),weg:alt.filter(r=>!N[r.k]),mehr:neu.filter(r=>A[r.k]&&Math.abs((A[r.k].q||0)-(r.q||0))>1e-9).map(r=>({...r,alt:A[r.k].q}))}}
+function hydImpDoc(P){return P.docs.filter(d=>d.hydImp&&d.typ!=='RE').slice(-1)[0]||null}
+function hydAenderung(root){const P=projects().find(x=>x.root===root),H=hydOf(root);if(!P||!H)return null;const d=hydImpDoc(P);if(!d||d.hydImp.datum===H.datum)return null;
+ const D=hydDiff(d.hydImp.m||[],hydSnap(H));return D.neu.length+D.weg.length+D.mehr.length?{d,D,H}:null}
+function hydDiffDialog(root){const A=hydAenderung(root);if(!A)return;closeModal();editDoc(A.d.id);setTimeout(()=>{const {D,H}=A;const li=(a,f)=>a.map(f).join('');
+ openModal('📐 Materialliste geändert',`<p style="margin-top:0">Das Hydraulikschema ist jetzt <b>Rev. ${H.rev||0}</b> (vorher übernommen: Rev. ${A.d.hydImp.rev||0}). Änderungen für <b>${esc(A.d.nr||'')}</b>:</p>
+ <table>${li(D.neu,r=>`<tr><td style="color:#067647">＋ neu</td><td>${esc(r.n)}</td><td class="r">${num(r.q,'de',2)} ${esc(r.e)}</td></tr>`)}${li(D.mehr,r=>`<tr><td style="color:#b54708">↻ Menge</td><td>${esc(r.n)}</td><td class="r">${num(r.alt,'de',2)} → <b>${num(r.q,'de',2)}</b> ${esc(r.e)}</td></tr>`)}${li(D.weg,r=>`<tr><td style="color:#b42318">－ entfällt</td><td>${esc(r.n)}</td><td class="r">${num(r.q,'de',2)} ${esc(r.e)}</td></tr>`)}</table>
+ <p class="mut">Übernehmen ändert nur die Positionen, die aus dem Hydraulikschema stammen. Prüfen und danach wie gewohnt speichern.</p>`,
+ `<button class="btn sec sm" onclick="closeModal()">Nicht übernehmen</button><button class="btn sm" onclick="hydDiffApply()">Änderungen übernehmen</button>`,true)},60)}
+function hydDiffApply(){const H=hydOf(rootOf(W.doc));if(!H||!W.doc.hydImp)return;const N=hydSnap(H),D=hydDiff(W.doc.hydImp.m||[],N);let ch=0;
+ D.mehr.forEach(r=>W.doc.pos.filter(p=>p.hk===r.k).forEach(p=>{p.menge=r.q;ch++}));
+ const wegK=new Set(D.weg.map(r=>r.k));const vor=W.doc.pos.length;W.doc.pos=W.doc.pos.filter(p=>!(p.hk&&wegK.has(p.hk)));ch+=vor-W.doc.pos.length;
+ if(D.neu.length){W.doc.pos.push({id:uid(),kind:'t',g:'',text:`Ergänzung laut Hydraulikschema Rev. ${H.rev||0}`});const keep=W.doc.pos;hydRowsInsert(D.neu.map(r=>({...r})));W.doc.pos.splice(W.doc.pos.length-D.neu.length-1,1);ch+=D.neu.length}
+ W.doc.hydImp={rev:H.rev||0,datum:H.datum,m:N};logAdd(W.doc,'Materialliste aktualisiert',`Hydraulikschema Rev. ${H.rev||0}: ${D.neu.length} neu, ${D.mehr.length} Menge, ${D.weg.length} entfällt`);closeModal();toast(`${ch} Änderung${ch===1?'':'en'} übernommen – bitte prüfen und speichern`);render()}
 function hydAusProjekt(root){const P=projects().find(x=>x.root===root);if(!P)return;closeModal();editDoc(P.base.id);setTimeout(()=>{const H=hydOf(root);if(H)hydDialog(H)},50)}
-function hydHTML(root,P){const H=hydOf(root);if(!kernAn()||!H)return '';return `<div class="info" style="margin:0 0 12px">📐 Hydraulikschema: <b>${esc(H.datei||'')}</b>${H.rev?' · Rev. '+H.rev:''} · ${fdate((H.datum||'').slice(0,10))} · ${(H.material||[]).length} Materialpositionen${H.gas?` · Gas ${esc(H.gas.art==='gpl'?'GPL':'Erdgas')} ${H.gas.kw} kW`:''} <button class="btn sec sm" style="margin-left:8px" onclick="hydAusProjekt('${root}')" title="Öffnet ${esc(P.base.nr)} und zeigt die Liste zur Übernahme">Materialliste übernehmen…</button></div>`}
+function hydHTML(root,P){const H=hydOf(root);if(!kernAn()||!H)return '';const A=hydAenderung(root);return (A?`<div class="info" style="margin:0 0 8px;background:#fff6e5;border-color:#f5c26b">⚠ Materialliste im Hydraulikschema hat sich geändert (Rev. ${H.rev||0}): ${A.D.neu.length} neu, ${A.D.mehr.length} Menge geändert, ${A.D.weg.length} entfällt – betrifft ${esc(A.d.nr||'')} <button class="btn sm" style="margin-left:8px" onclick="hydDiffDialog('${root}')">Unterschiede ansehen…</button></div>`:'')+`<div class="info" style="margin:0 0 12px">📐 Hydraulikschema: <b>${esc(H.datei||'')}</b>${H.rev?' · Rev. '+H.rev:''} · ${fdate((H.datum||'').slice(0,10))} · ${(H.material||[]).length} Materialpositionen${H.gas?` · Gas ${esc(H.gas.art==='gpl'?'GPL':'Erdgas')} ${H.gas.kw} kW`:''} <button class="btn sec sm" style="margin-left:8px" onclick="hydAusProjekt('${root}')" title="Öffnet ${esc(P.base.nr)} und zeigt die Liste zur Übernahme">Materialliste übernehmen…</button></div>`}
 
 /* ===================== Vorlagen & Texte ===================== */
 function vVorlagen(m){m.innerHTML=`<h2>Vorlagen &amp; Texte</h2>

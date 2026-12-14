@@ -125,6 +125,7 @@ body.hmode #app{display:none}body.hmode #handy{display:block}
     <button data-v="neu">✨ Neues Angebot</button>
     <button data-v="stunden">⏱ Stunden</button>
     <button data-v="kunden">👥 Kunden &amp; Lieferanten</button>
+    <button data-v="lager">🏬 Lager</button>
     <button data-v="katalog">📦 Katalog &amp; Pauschalen</button>
     <button data-v="vorlagen">🧩 Vorlagen &amp; Texte</button>
     <button data-v="settings">⚙️ Einstellungen</button>
@@ -367,7 +368,7 @@ function defaultState(){
 }
 function load(){try{const r=localStorage.getItem(curKey());if(r)S=JSON.parse(r)}catch(e){}if(!S)S=defaultState();migrate()}
 // ältere Daten: eine Arbeitszeit h -> Liste von Arbeitsleistungen
-function migrate(){if(!S.kern)S.kern={an:false,pfad:'',h:{},prot:[]};if(!S.pnr)S.pnr={};if(!S.pnrC)S.pnrC={};if(!S.personen)S.personen=[{id:'p0',name:'Ich',lohn:'L1',aktiv:true}];(S.zeiten||[]).forEach(z=>{if(!z.p)z.p='p0'});S.docs.forEach(d=>d.pos.forEach(p=>{if(!p.n&&(p.kind==='p'||p.kind==='i'||p.kind==='l')){const src=posSrc(p);if(src)p.n=clone(src.n)}}));if(!S.mailT)S.mailT=clone(DEF_MAIL);if(!S.fotos)S.fotos=[];if(!S.wart)S.wart=[];if(!S.sich)S.sich={auto:'woche',ziel:'desktop',pfad:'',vers:10,last:S.docs.length?'':today()};
+function migrate(){if(!S.bew)S.bew=[];if(!S.lagerFrei)S.lagerFrei={};if(!S.inventuren)S.inventuren=[];if(!S.kern)S.kern={an:false,pfad:'',h:{},prot:[]};if(!S.pnr)S.pnr={};if(!S.pnrC)S.pnrC={};if(!S.personen)S.personen=[{id:'p0',name:'Ich',lohn:'L1',aktiv:true}];(S.zeiten||[]).forEach(z=>{if(!z.p)z.p='p0'});S.docs.forEach(d=>d.pos.forEach(p=>{if(!p.n&&(p.kind==='p'||p.kind==='i'||p.kind==='l')){const src=posSrc(p);if(src)p.n=clone(src.n)}}));if(!S.mailT)S.mailT=clone(DEF_MAIL);if(!S.fotos)S.fotos=[];if(!S.wart)S.wart=[];if(!S.sich)S.sich={auto:'woche',ziel:'desktop',pfad:'',vers:10,last:S.docs.length?'':today()};
  RAW_ITEMS.forEach(([id,g,de,it,en,e,ek])=>{if(!S.items.some(x=>x.id===id))S.items.push({id,g,n:{de,it,en},e,ek})});
  RAW_PAUSCH.forEach(([id,g,de,it,en,e,c,a])=>{if(!S.pausch.some(x=>x.id===id))S.pausch.push({id,g,n:{de,it,en},e,c:c.map(x=>[...x]),a:a.map(x=>[...x])})});
  DEF_PAKETE_W.forEach(k=>{if(!S.pakete.some(x=>x.id===k.id))S.pakete.push(clone(k))});if(!S.lief){S.lief=[];(S.waren||[]).forEach(w=>{if(w.lief&&!w.liefId){let l=S.lief.find(x=>x.name.toLowerCase()===w.lief.toLowerCase());if(!l){l={id:uid(),name:w.lief,strasse:'',plz:'',ort:'',piva:'',tel:'',email:'',kdnr:'',notiz:''};S.lief.push(l)}w.liefId=l.id}})}if(!S.mahnT)S.mahnT=clone(DEF_MAHN);if(!S.waren)S.waren=[];if(!S.settings.mahnFrist)S.settings.mahnFrist=[14,10,7];if(S.settings.ziel===undefined)S.settings.ziel=30;if(!S.zeiten)S.zeiten=[];S.docs.forEach(d=>{if(d.status==='XML erstellt'){d.xml=true;d.status='offen'}});if(!S.akonto)S.akonto=clone(DEF_AKONTO);if(S.settings.firma==='Ihr Firmenname')Object.assign(S.settings,{firma:'HTT GmbH',marke:'Haustechnik Tappeiner',strasse:'Tabland 42',plz:'39025',ort:'Naturns',prov:'BZ',piva:'03144130212',cf:'03144130212',tel:'+39 338 548 4935',email:'stefant.htt@gmail.com',sdiEigen:'P62QHVQ'});if(S.settings.logo===undefined)Object.assign(S.settings,{logo:'std',kopf:'vorschlag',akzent:'#d90746',linie:true});if(!S.settings.show)S.settings.show=Object.assign({},DEF_SHOW);if(!S.lohn){S.lohn=clone(DEF_LOHN);if(S.settings.stundensatz)S.lohn[0].satz=S.settings.stundensatz}S.pausch.forEach(p=>{if(!p.a){p.a=p.h?[['L1',p.h]]:[]}delete p.h});
@@ -477,7 +478,7 @@ function dlgOk(){const v=$('#dlgIn').value.trim();closeModal();if(v)DLG.ok(v)}
 /* ===================== Navigation ===================== */
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 function go(v){if(v==='neu'&&VIEW!=='neu')W=null;VIEW=v;render()}
-function render(){navDot();const db=$('#demoBar');if(db)db.style.display=isDemo()?'flex':'none';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));const m=$('#main');({home:vHome,stunden:vStunden,docs:vDocs,neu:vNeu,kunden:vKunden,katalog:vKatalog,vorlagen:vVorlagen,settings:vSettings})[VIEW](m);window.scrollTo(0,0)}
+function render(){navDot();const db=$('#demoBar');if(db)db.style.display=isDemo()?'flex':'none';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===VIEW));const m=$('#main');({home:vHome,stunden:vStunden,docs:vDocs,neu:vNeu,kunden:vKunden,lager:vLager,katalog:vKatalog,vorlagen:vVorlagen,settings:vSettings})[VIEW](m);window.scrollTo(0,0)}
 
 /* ===================== Dokumente ===================== */
 let DFILTER='',DSEARCH='',DYEAR='';
@@ -609,7 +610,7 @@ function projView(root){PV=root;const P=projects().find(x=>x.root===root);if(!P)
  <div class="grid4" style="margin-bottom:12px">${kpi('Auftragswert brutto',st.wert?money(st.wert):'–')}${kpi('verrechnet',money(st.verr),st.wert?num(st.verr/st.wert*100,'de',0)+' % des Auftrags':'')}${kpi('bezahlt',money(st.paid),st.offen>0.005?'offen '+money(st.offen):'alles bezahlt')}${kpi('Material Einkauf netto',money(st.mat),'aus Wareneingängen')}${kpi('Stunden Ist / Soll',`${num(st.ist,'de',1)} / ${num(st.soll,'de',1)} h`,st.soll?(st.ist>st.soll?'⚠ ':'')+num(st.ist/st.soll*100,'de',0)+' % verbraucht':'')}</div>
  <h3>Dokumente</h3><table><tr><th>Nummer</th><th>Art</th><th>Datum</th><th class="r">Betrag</th><th>Status</th><th></th></tr>${P.docs.map(d=>`<tr><td><b>${esc(d.nr)}</b></td><td><span class="badge b-${d.typ}">${d.sub?SUBN[d.sub]:TYPN[d.typ]}</span></td><td>${fdate(d.datum)}</td><td class="r">${d.typ==='LS'?'–':money(totals(d).brutto)}</td><td>${d.typ==='RE'?(()=>{const ps=payState(d);return `<a href="#" onclick="zahlModal('${d.id}');return false"><span class="badge" style="color:${PSC[ps.st]}">${ps.st}</span></a>`})():esc(d.status||'')}</td>
  <td class="r"><button class="btn sec sm" onclick="preview('${d.id}')">👁</button> <button class="btn sec sm" onclick="logView('${d.id}')" title="Verlauf">📜</button> <button class="btn sec sm" onclick="closeModal();editDoc('${d.id}')">✏️</button></td></tr>`).join('')}</table>
- ${dicoHTML(root,P)}${hydHTML(root,P)}<div class="row" style="margin:10px 0 18px"><button class="btn sec sm" onclick="projOrdner('${root}')" title="Ordner für alle Dateien dieses Projekts">📂 Projektordner</button>${P.base.typ!=='RE'?`<button class="btn sec sm" onclick="reModal('${P.base.id}')">→ Rechnung…</button>`:''}${P.base.typ==='AN'?`<button class="btn sec sm" onclick="convert('${P.base.id}','AB');projView('${root}')">→ Auftrag</button>`:''}${P.base.typ!=='RE'?`<button class="btn sec sm" onclick="convert('${P.base.id}','LS');projView('${root}')">→ Lieferschein</button>`:''}<button class="btn sec sm" onclick="nkView('${P.base.id}')">📊 Nachkalkulation</button><button class="btn sec sm" onclick="regieModal('${root}')">🖨 Regiebericht / Stundenzettel</button></div>
+ ${dicoHTML(root,P)}${hydHTML(root,P)}${lsLagerHTML(P)}<div class="row" style="margin:10px 0 18px"><button class="btn sec sm" onclick="projOrdner('${root}')" title="Ordner für alle Dateien dieses Projekts">📂 Projektordner</button>${P.base.typ!=='RE'?`<button class="btn sec sm" onclick="reModal('${P.base.id}')">→ Rechnung…</button>`:''}${P.base.typ==='AN'?`<button class="btn sec sm" onclick="convert('${P.base.id}','AB');projView('${root}')">→ Auftrag</button>`:''}${P.base.typ!=='RE'?`<button class="btn sec sm" onclick="convert('${P.base.id}','LS');projView('${root}')">→ Lieferschein</button>`:''}<button class="btn sec sm" onclick="nkView('${P.base.id}')">📊 Nachkalkulation</button><button class="btn sec sm" onclick="regieModal('${root}')">🖨 Regiebericht / Stundenzettel</button></div>
  <h3>⏱ Stundenzettel</h3>
  <div class="row"><input type="date" id="zeD" value="${today()}"><select id="zeM" onchange="const pp=S.personen.find(x=>x.id===this.value);if(pp)$('#zeL').value=pp.lohn">${S.personen.filter(x=>x.aktiv).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><input id="zeH" style="width:80px" placeholder="Std."><select id="zeL">${S.lohn.map(x=>`<option value="${x.id}">${esc(x.n.de)}</option>`).join('')}</select><select id="zeP" style="max-width:260px"><option value="">– Position (optional) –</option>${posL.map(p=>`<option value="${p.id}">${esc(posName(p,'de'))}</option>`).join('')}</select><input id="zeT" placeholder="Tätigkeit" style="flex:1;min-width:140px"><button class="btn sm" onclick="zeitAdd('${root}')">+ Erfassen</button></div>
  <table style="margin-top:8px"><tr><th>Datum</th><th class="r">Stunden</th><th>Lohnart</th><th>Position</th><th>Tätigkeit</th><th></th></tr>${ZT.map(z=>`<tr><td>${fdate(z.d)}<div class="mut">${esc(persName(z.p))}</div></td><td class="r">${num(z.h,'de',2)}</td><td>${esc((lById(z.l)||{n:{de:'?'}}).n.de)}</td><td class="mut">${esc((posL.find(p=>p.id===z.pos)&&posName(posL.find(p=>p.id===z.pos),'de'))||'–')}</td><td>${esc(z.t||'')}</td><td class="r"><button class="btn del sm" onclick="S.zeiten=S.zeiten.filter(x=>x.id!=='${z.id}');save();projView('${root}')">✕</button></td></tr>`).join('')||'<tr><td colspan="6" class="mut">Noch keine Stunden erfasst.</td></tr>'}
@@ -1597,6 +1598,118 @@ function kernCard(){const K=S.kern,t=!!TAU();
  <div class="mut" style="margin-top:6px">Vorerst lokal auf dem PC; später kann der Ordner in die Cloud (z. B. Google Drive) verschoben werden – dann hier neu verbinden.</div></div>`}
 let KV_VORSCHLAG='';
 async function kernStart(){if(!TAU())return;try{KV_VORSCHLAG=pjoin(await TAU().path.documentDir(),'HTT-Daten')}catch(e){}if(kernAn())kernSync(false);setInterval(()=>kernSync(false),300000)}
+
+/* ===================== Lager & Inventur ===================== */
+// Ein Lager in drei Bereichen: Magazin, Fahrzeug, Material auf Baustelle (je Projekt). Bewertung: letzter Einkaufspreis.
+const ORTN={mag:'Magazin',fz:'Fahrzeug'};
+const ortName=o=>ORTN[o]||(o&&o.startsWith('b:')?'Baustelle '+((()=>{const r=o.slice(2),P=projects().find(x=>x.root===r);return P?(pnrOf(r)||'')+' '+(P.base.betreff||''):'?'})()).trim():o);
+let LTAB='mag',LSUCH='';
+const lgItem=k=>{if(!k)return null;if(k.startsWith('x:')){const f=(S.lagerFrei||{})[k]||{};return{n:f.n||k.slice(2),e:f.e||'Stk',ek:f.ek||0}}const it=itemById(k);return it?{n:it.n.de,e:it.e,ek:it.ek||0}:{n:'(gelöschter Artikel)',e:'Stk',ek:0}};
+function lgKey(name,e){name=String(name||'').trim();if(!name)return '';const it=S.items.find(i=>i.n.de.toLowerCase()===name.toLowerCase());if(it)return it.id;
+ const k='x:'+name.toLowerCase().replace(/\s+/g,' ');S.lagerFrei=S.lagerFrei||{};if(!S.lagerFrei[k])S.lagerFrei[k]={n:name,e:e||'Stk'};return k}
+function ekLast(k,bis){let best=null;(S.bew||[]).forEach(b=>{if(b.item===k&&b.ek>0&&(!bis||b.d<=bis)&&(!best||b.d>=best.d))best=b});return best?best.ek:(lgItem(k)||{}).ek||0}
+function bestand(bis){const M={};(S.bew||[]).forEach(b=>{if(bis&&b.d>bis)return;const k=b.ort+'|'+b.item;M[k]=r2((M[k]||0)+b.menge)});return M}
+function lgRows(ort,bis){const M=bestand(bis),R=[];Object.entries(M).forEach(([k,q])=>{const i=k.indexOf('|'),o=k.slice(0,i),it=k.slice(i+1);if(Math.abs(q)<1e-9)return;
+ if(ort==='b'?!o.startsWith('b:'):o!==ort)return;const I=lgItem(it),ek=ekLast(it,bis);R.push({ort:o,item:it,n:I.n,e:I.e,q,ek,wert:q>0?r2(q*ek):0})});return R.sort((a,b)=>a.ort.localeCompare(b.ort)||a.n.localeCompare(b.n))}
+function bewAdd(o){S.bew=S.bew||[];S.bew.push({id:uid(),d:o.d||today(),ort:o.ort,item:o.item,menge:r2(o.menge),ek:o.ek||0,art:o.art,text:o.text||'',ref:o.ref||''})}
+const lgOrte=()=>[['mag','Magazin'],['fz','Fahrzeug'],...projects().filter(P=>P.base.status!=='abgelehnt').slice(0,80).map(P=>['b:'+P.root,'Baustelle '+(pnrOf(P.root)||P.base.nr||'')+' · '+(P.base.betreff||'')])];
+const ortSel=(id,val,ohne)=>`<select id="${id}">${lgOrte().filter(([o])=>o!==ohne).map(([o,n])=>`<option value="${esc(o)}" ${o===val?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+const artList=()=>`<datalist id="lgArt">${S.items.map(i=>`<option value="${esc(i.n.de)}">`).join('')}${Object.values(S.lagerFrei||{}).map(f=>`<option value="${esc(f.n)}">`).join('')}</datalist>`;
+
+function vLager(m){const tabs=[['mag','🏠 Magazin'],['fz','🚐 Fahrzeug'],['b','🏗 Baustellen'],['bew','📜 Bewegungen']];
+ const sumO=o=>lgRows(o).reduce((s,r)=>s+r.wert,0);
+ let body='';
+ if(LTAB==='bew'){const L=(S.bew||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,300);
+  body=`<table><tr><th>Datum</th><th>Bereich</th><th>Artikel</th><th class="r">Menge</th><th>Art</th><th>Text</th><th></th></tr>${L.map(b=>{const I=lgItem(b.item);return `<tr><td>${fdate(b.d)}</td><td>${esc(ortName(b.ort))}</td><td>${esc(I.n)}</td><td class="r" style="color:${b.menge<0?'#b42318':'#067647'}">${b.menge>0?'+':''}${num(b.menge,'de',2)} ${esc(I.e)}</td><td class="mut">${({zu:'Zugang',ab:'Entnahme',um:'Umbuchung',ls:'Lieferschein',inv:'Inventur',kor:'Korrektur'})[b.art]||b.art}</td><td class="mut">${esc(b.text)}</td><td>${b.art==='inv'?'':`<button class="btn del sm" onclick="bewDel('${b.id}')" title="Buchung löschen">✕</button>`}</td></tr>`}).join('')||'<tr><td colspan="7" class="mut">Noch keine Bewegungen.</td></tr>'}</table>`}
+ else{const R=lgRows(LTAB).filter(r=>!LSUCH||r.n.toLowerCase().includes(LSUCH.toLowerCase()));let cur='';
+  body=`<table><tr>${LTAB==='b'?'':''}<th>Artikel</th><th>Einheit</th><th class="r">Bestand</th><th class="r">letzter EK</th><th class="r">Wert</th><th></th></tr>${R.map(r=>{let h='';if(LTAB==='b'&&r.ort!==cur){cur=r.ort;h=`<tr><td colspan="6" style="background:#f5f6f8"><b>${esc(ortName(r.ort))}</b></td></tr>`}
+   return h+`<tr><td>${esc(r.n)}</td><td>${esc(r.e)}</td><td class="r" style="${r.q<0?'color:#b42318;font-weight:600':''}">${num(r.q,'de',2)}</td><td class="r">${money(r.ek)}</td><td class="r">${money(r.wert)}</td><td class="r"><button class="btn sec sm" onclick="umModal('${esc(r.ort)}','${esc(r.item)}')" title="Umbuchen">↔</button> <button class="btn sec sm" onclick="abModal('${esc(r.ort)}','${esc(r.item)}')" title="Entnahme">−</button></td></tr>`}).join('')||'<tr><td colspan="6" class="mut">Hier liegt nichts.</td></tr>'}
+   <tr style="font-weight:700"><td colspan="4">Summe ${LTAB==='b'?'Baustellen':ORTN[LTAB]}</td><td class="r">${money(R.reduce((s,r)=>s+r.wert,0))}</td><td></td></tr></table>
+   ${R.some(r=>r.q<0)?'<p class="mut">Rot = mehr abgebucht als zugegangen (zählt nicht zum Wert) – beim nächsten Zugang oder spätestens bei der Inventur korrigieren.</p>':''}`}
+ m.innerHTML=`<div class="row" style="margin-bottom:14px"><h2 style="margin:0">📦 Lager</h2><span class="sp"></span><button class="btn sm" onclick="zuModal()">+ Zugang</button><button class="btn sec sm" onclick="umModal()">↔ Umbuchen</button><button class="btn sec sm" onclick="abModal()">− Entnahme</button><button class="btn sm" onclick="invModal()">🧾 Inventur</button></div>
+ <div class="kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">${[['Magazin',sumO('mag')],['Fahrzeug',sumO('fz')],['Baustellen',sumO('b')],['Gesamt',sumO('mag')+sumO('fz')+sumO('b')]].map(([n,v])=>`<div class="card" style="margin:0;padding:10px 14px"><div class="mut">${n}</div><b style="font-size:18px">${money(v)}</b></div>`).join('')}</div>
+ <div class="row"><div class="tabs" style="margin:0">${tabs.map(([k,n])=>`<button class="${LTAB===k?'on':''}" onclick="LTAB='${k}';render()">${n}</button>`).join('')}</div><span class="sp"></span>${LTAB!=='bew'?`<input id="lgQ" type="search" placeholder="Artikel suchen…" value="${esc(LSUCH)}" oninput="LSUCH=this.value;render();const e=$('#lgQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)">`:''}</div>
+ <div class="card" style="margin-top:10px">${body}</div>
+ <p class="mut">Bewertung nach dem letzten Einkaufspreis. Ohne Zugang mit Preis gilt der EK aus dem Katalog.</p>`}
+function bewDel(id){const b=(S.bew||[]).find(x=>x.id===id);if(!b)return;uiConfirm(`Buchung vom ${fdate(b.d)} (${lgItem(b.item).n}, ${num(b.menge,'de',2)}) löschen?`,()=>{S.bew=S.bew.filter(x=>x.id!==id);if(b.art==='ls'&&b.ref){const d=S.docs.find(x=>x.id===b.ref);if(d&&!S.bew.some(x=>x.ref===b.ref))delete d.lagerGebucht}save();render()})}
+
+/* Zugang (mit Wareneingang für die Ausgaben) */
+let ZU=[];
+function zuModal(){ZU=[{a:'',q:'',ek:''}];zuDraw()}
+function zuDraw(){openModal('+ Zugang ins Lager',`${artList()}<div class="row"><div class="field"><label>Datum</label><input type="date" id="zuD" value="${($('#zuD')||{}).value||today()}"></div>
+ <div class="field"><label>Lieferant</label><select id="zuL"><option value="">–</option>${S.lief.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></div><div class="field"><label>Beleg-Nr.</label><input id="zuN" style="width:120px"></div>
+ <div class="field" style="flex:1"><label>Ziel</label>${ortSel('zuO','mag')}</div></div>
+ <table style="margin-top:8px"><tr><th>Artikel</th><th>Menge</th><th>EK netto / Einheit</th><th></th></tr>${ZU.map((z,i)=>`<tr><td><input list="lgArt" value="${esc(z.a)}" oninput="ZU[${i}].a=this.value;zuEk(${i})" style="width:100%" placeholder="aus Katalog wählen oder frei eingeben"></td><td><input value="${esc(z.q)}" oninput="ZU[${i}].q=this.value" style="width:80px"></td><td><input id="zuE${i}" value="${esc(z.ek)}" oninput="ZU[${i}].ek=this.value" style="width:100px"></td><td>${ZU.length>1?`<button class="btn del sm" onclick="ZU.splice(${i},1);zuDraw()">✕</button>`:''}</td></tr>`).join('')}</table>
+ <button class="btn sec sm" style="margin-top:6px" onclick="ZU.push({a:'',q:'',ek:''});zuDraw()">+ Zeile</button>
+ <label class="chk" style="display:block;margin-top:10px"><input type="checkbox" id="zuW" checked> auch als Wareneingang (Ausgabe) erfassen</label>`,
+ `<button class="btn sec sm" onclick="closeModal()">Abbrechen</button><button class="btn sm" onclick="zuSave()">Zugang buchen</button>`,true)}
+function zuEk(i){const z=ZU[i],it=S.items.find(x=>x.n.de.toLowerCase()===String(z.a).trim().toLowerCase());if(it&&!z.ek){const k=it.id;z.ek=String(ekLast(k)).replace('.',',');const e=$('#zuE'+i);if(e)e.value=z.ek}}
+function zuSave(){const d=$('#zuD').value||today(),ort=$('#zuO').value,lid=$('#zuL').value,beleg=$('#zuN').value.trim();const L=ZU.filter(z=>String(z.a).trim()&&pn(z.q));
+ if(!L.length){uiAlert('Bitte mindestens einen Artikel mit Menge eintragen.');return}let sum=0;
+ L.forEach(z=>{const k=lgKey(z.a),ek=pn(z.ek);if(k.startsWith('x:')&&ek)S.lagerFrei[k].ek=ek;bewAdd({d,ort,item:k,menge:pn(z.q),ek,art:'zu',text:[(S.lief.find(l=>l.id===lid)||{}).name,beleg].filter(Boolean).join(' · ')});sum+=pn(z.q)*ek});
+ if($('#zuW').checked&&sum){const lf=S.lief.find(l=>l.id===lid)||{};S.waren.push({id:uid(),root:ort.startsWith('b:')?ort.slice(2):'',d,liefId:lid,lief:lf.name||'',beleg,b:r2(sum),pos:'',t2:`Lager ${ortName(ort)}: ${L.length} Artikel`})}
+ save();closeModal();toast(`${L.length} Artikel → ${ortName(ort)}`);render()}
+
+/* Umbuchen / Entnahme */
+function umModal(von,item){const it=item?lgItem(item):null;openModal('↔ Umbuchen',`${artList()}<div class="field"><label>Artikel</label><input id="umA" list="lgArt" value="${esc(it?it.n:'')}"></div>
+ <div class="row"><div class="field"><label>Menge</label><input id="umQ" style="width:90px"></div><div class="field" style="flex:1"><label>von</label>${ortSel('umV',von||'mag')}</div><div class="field" style="flex:1"><label>nach</label>${ortSel('umN',von==='fz'?'mag':'fz')}</div><div class="field"><label>Datum</label><input type="date" id="umD" value="${today()}"></div></div>`,
+ `<button class="btn sec sm" onclick="closeModal()">Abbrechen</button><button class="btn sm" onclick="umSave()">Umbuchen</button>`)}
+function umSave(){const k=lgKey($('#umA').value),q=pn($('#umQ').value),v=$('#umV').value,n=$('#umN').value,d=$('#umD').value||today();if(!k||!q){uiAlert('Artikel und Menge angeben.');return}if(v===n){uiAlert('„von“ und „nach“ sind gleich.');return}
+ const ek=ekLast(k);bewAdd({d,ort:v,item:k,menge:-q,art:'um',text:'→ '+ortName(n)});bewAdd({d,ort:n,item:k,menge:q,art:'um',text:'← '+ortName(v)});save();closeModal();toast('Umgebucht');render()}
+function abModal(von,item){const it=item?lgItem(item):null;openModal('− Entnahme / Verbrauch',`${artList()}<div class="field"><label>Artikel</label><input id="abA" list="lgArt" value="${esc(it?it.n:'')}"></div>
+ <div class="row"><div class="field"><label>Menge</label><input id="abQ" style="width:90px"></div><div class="field" style="flex:1"><label>aus</label>${ortSel('abV',von||'fz')}</div><div class="field"><label>Datum</label><input type="date" id="abD" value="${today()}"></div></div>
+ <div class="field"><label>Grund / Projekt</label><input id="abT" placeholder="z. B. Verbrauch Baustelle Huber, Bruch, Eigenbedarf"></div>`,
+ `<button class="btn sec sm" onclick="closeModal()">Abbrechen</button><button class="btn sm" onclick="abSave()">Buchen</button>`)}
+function abSave(){const k=lgKey($('#abA').value),q=pn($('#abQ').value);if(!k||!q){uiAlert('Artikel und Menge angeben.');return}bewAdd({d:$('#abD').value||today(),ort:$('#abV').value,item:k,menge:-q,art:'ab',text:$('#abT').value.trim()});save();closeModal();toast('Entnahme gebucht');render()}
+
+/* Lieferschein: Material abbuchen */
+function lsMaterial(d){const M={};d.pos.filter(inSum).forEach(p=>{const q=+p.menge||0;if(!q)return;
+ if(p.kind==='i'&&p.ref&&itemById(p.ref))M[p.ref]=(M[p.ref]||0)+q;
+ else if(p.kind==='p'&&p.ref){const pz=S.pausch.find(x=>x.id===p.ref);(pz&&pz.c||[]).forEach(([id,cq])=>{if(itemById(id))M[id]=(M[id]||0)+cq*q})}});
+ return Object.entries(M).map(([k,q])=>({k,q:r2(q)}))}
+let LSM=null;
+function lsAbModal(id){const d=S.docs.find(x=>x.id===id);if(!d)return;const L=lsMaterial(d);if(!L.length){uiAlert('Dieser Lieferschein enthält kein Katalog-Material.');return}
+ const B=bestand(),root=rootOf(d),bo='b:'+root;LSM={id,L:L.map(x=>{const genug=[bo,'fz','mag'].find(o=>(B[o+'|'+x.k]||0)>=x.q),teil=[bo,'fz','mag'].find(o=>(B[o+'|'+x.k]||0)>0);return{...x,v:genug||teil||'fz',on:!!genug}})};
+ const opt=(v)=>[[bo,'Baustelle'],['fz','Fahrzeug'],['mag','Magazin']].map(([o,n])=>`<option value="${o}" ${o===v?'selected':''}>${n}</option>`).join('');
+ openModal(`📦 Material abbuchen – ${esc(d.nr||'')}`,`${d.lagerGebucht?`<div class="info" style="background:#fff6e5;border-color:#f5c26b">Achtung: für diesen Lieferschein wurde am ${fdate(d.lagerGebucht)} schon abgebucht.</div>`:''}
+ <p class="mut" style="margin-top:0">Material aus den Positionen (Pauschalen in ihre Bestandteile aufgelöst). Vorgeschlagen wird der Bereich, in dem genug liegt.</p>
+ <table><tr><th></th><th>Artikel</th><th class="r">Menge</th><th>aus</th><th class="r">Bestand dort</th></tr>${LSM.L.map((x,i)=>{const I=lgItem(x.k);return `<tr><td><input type="checkbox" ${x.on?'checked':''} onchange="LSM.L[${i}].on=this.checked"></td><td>${esc(I.n)}</td><td class="r">${num(x.q,'de',2)} ${esc(I.e)}</td><td><select onchange="LSM.L[${i}].v=this.value">${opt(x.v)}</select></td><td class="r mut">${num(B[x.v+'|'+x.k]||0,'de',2)}${x.on?'':' <span title="nicht genug im Lager – wahrscheinlich direkt für die Baustelle gekauft">⚠</span>'}</td></tr>`}).join('')}</table>
+ ${LSM.L.some(x=>!x.on)?'<p class="mut">⚠ = nicht (genug) im Lager, daher nicht angehakt – vermutlich direkt für die Baustelle gekauft. Bei Bedarf anhaken.</p>':''}`,
+ `<button class="btn sec sm" onclick="closeModal()">Abbrechen</button><button class="btn sm" onclick="lsAbSave()">Abbuchen</button>`,true)}
+function lsAbSave(){const d=S.docs.find(x=>x.id===LSM.id);let n=0;LSM.L.filter(x=>x.on).forEach(x=>{bewAdd({d:d.datum||today(),ort:x.v,item:x.k,menge:-x.q,art:'ls',text:d.nr||'',ref:d.id});n++});
+ if(n){d.lagerGebucht=today();logAdd(d,'Material abgebucht',n+' Artikel')}save();closeModal();toast(`${n} Artikel abgebucht`);render()}
+function lsLagerHTML(P){if(!(S.bew||[]).length&&!S.lagerAn)return '';const L=P.docs.filter(d=>d.typ==='LS'&&d.nr);if(!L.length)return '';
+ return `<div class="row" style="margin:0 0 12px;gap:6px"><span class="mut">📦 Lager:</span>${L.map(d=>`<button class="btn ${d.lagerGebucht?'sec':''} sm" onclick="lsAbModal('${d.id}')">${d.lagerGebucht?'✓ ':''}${esc(d.nr)} ${d.lagerGebucht?'abgebucht':'Material abbuchen'}</button>`).join('')}</div>`}
+
+/* Inventur */
+function invStich(){const y=new Date().getFullYear();return `${y}-12-31`}
+function invModal(){const I=(S.inventuren||[]).slice().reverse();openModal('🧾 Inventur',`<div class="row"><div class="field"><label>Stichtag</label><input type="date" id="invD" value="${invStich()}"></div></div>
+ <p class="mut">1. Zählliste drucken (Soll-Bestand zum Stichtag, leere Spalte „gezählt“). 2. Nach dem Zählen nur die Abweichungen eintragen. 3. Abschließen – die App bucht die Differenzen und erstellt den Inventurbericht als PDF.</p>
+ ${I.length?`<h3>Abgeschlossene Inventuren</h3>${I.map((x,i)=>`<div class="row" style="padding:4px 0"><b>${fdate(x.d)}</b><span class="mut">Wert ${money(x.wert)} · ${x.diff} Abweichungen</span><span class="sp"></span><button class="btn sec sm" onclick="invBericht(${S.inventuren.length-1-i})">📄 Bericht</button></div>`).join('')}`:''}`,
+ `<button class="btn sec sm" onclick="closeModal()">Schließen</button><button class="btn sec sm" onclick="invListe($('#invD').value)">📄 Zählliste</button><button class="btn sm" onclick="invErfassen($('#invD').value)">✍ Zählergebnis eintragen</button>`)}
+function invAlle(st){return [...lgRows('mag',st),...lgRows('fz',st),...lgRows('b',st)].filter(r=>Math.abs(r.q)>1e-9)}
+function invKopf(t,st){const f=S.settings;return `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:10px"><div><b style="font-size:16px">${esc(t)}</b><br>${esc(f.firma||'')} · ${esc([f.strasse,f.plz+' '+f.ort].filter(Boolean).join(', '))}</div><div>Stichtag <b>${fdate(st)}</b></div></div>`}
+function invTab(R,mitZaehl,diff){let h='',cur='',tot=0,sub=0;const close=()=>cur?`<tr style="font-weight:700"><td colspan="${diff?5:4}">Summe ${esc(ortName(cur))}</td><td class="r">${money(sub)}</td>${mitZaehl?'<td></td><td></td>':diff?'<td></td>':''}</tr>`:'';
+ R.forEach(r=>{if(r.ort!==cur){h+=close();cur=r.ort;sub=0;h+=`<tr><td colspan="8" style="background:#eee;padding:4px 6px"><b>${esc(ortName(r.ort))}</b></td></tr>`}sub+=r.wert;tot+=r.wert;
+  h+=`<tr><td>${esc(r.n)}</td><td>${esc(r.e)}</td><td class="r">${num(r.soll??r.q,'de',2)}</td>${diff?`<td class="r">${num(r.q,'de',2)}</td>`:''}<td class="r">${money(r.ek)}</td><td class="r">${money(r.wert)}</td>${mitZaehl?'<td style="border-bottom:1px solid #999;min-width:70px"></td><td style="border-bottom:1px solid #999;min-width:60px"></td>':diff?`<td class="r" style="${r.q!==r.soll?'font-weight:700':''}">${r.q!==r.soll?(r.q-r.soll>0?'+':'')+num(r.q-r.soll,'de',2):'–'}</td>`:''}</tr>`});
+ h+=close();return {h,tot}}
+function invListe(st){st=st||invStich();const R=invAlle(st);const {h,tot}=invTab(R,true);
+ previewHTML('Inventur-Zählliste '+st,`<div class="doc" style="font-size:11px">${invKopf('Inventur – Zählliste',st)}<table style="width:100%;border-collapse:collapse"><tr><th align="left">Artikel</th><th align="left">Einheit</th><th class="r">Soll</th><th class="r">letzter EK</th><th class="r">Wert</th><th>gezählt</th><th>Diff.</th></tr>${h}
+ <tr style="font-weight:700;border-top:2px solid #222"><td colspan="4">Gesamtwert lt. Bestand</td><td class="r">${money(tot)}</td><td></td><td></td></tr></table>
+ <p style="margin-top:18px">Gezählt am ______________ von ______________________ &nbsp;&nbsp; Unterschrift ______________________</p>${R.length?'':'<p>Kein Bestand zum Stichtag.</p>'}</div>`)}
+let INV=null;
+function invErfassen(st){st=st||invStich();INV={st,R:invAlle(st).map(r=>({...r,soll:r.q}))};
+ openModal('✍ Zählergebnis – '+fdate(st),`<p class="mut" style="margin-top:0">Vorbelegt mit dem Soll-Bestand. Nur ändern, wo du etwas anderes gezählt hast.</p><div style="max-height:55vh;overflow:auto"><table><tr><th>Bereich</th><th>Artikel</th><th class="r">Soll</th><th>gezählt</th></tr>${INV.R.map((r,i)=>`<tr><td class="mut">${esc(ortName(r.ort))}</td><td>${esc(r.n)}</td><td class="r">${num(r.soll,'de',2)} ${esc(r.e)}</td><td><input value="${String(r.soll).replace('.',',')}" style="width:90px" oninput="INV.R[${i}].q=pn(this.value)"></td></tr>`).join('')}</table></div>`,
+ `<button class="btn sec sm" onclick="closeModal()">Abbrechen</button><button class="btn sm" onclick="invAbschluss()">Inventur abschließen</button>`,true)}
+function invAbschluss(){const {st,R}=INV,D=R.filter(r=>Math.abs(r.q-r.soll)>1e-9);
+ uiConfirm(`Inventur zum ${fdate(st)} abschließen?\n${D.length} Abweichung${D.length===1?'':'en'} werden als Korrektur zum Stichtag gebucht.`,()=>{
+  D.forEach(r=>bewAdd({d:st,ort:r.ort,item:r.item,menge:r.q-r.soll,art:'inv',text:'Inventur '+fdate(st)}));
+  const rows=R.map(r=>({ort:r.ort,item:r.item,n:r.n,e:r.e,soll:r.soll,q:r.q,ek:r.ek,wert:r2(r.q*r.ek)}));
+  S.inventuren=S.inventuren||[];S.inventuren.push({d:st,am:today(),rows,wert:r2(rows.reduce((s,r)=>s+r.wert,0)),diff:D.length});save();closeModal();invBericht(S.inventuren.length-1);render()})}
+function invBericht(i){const I=S.inventuren[i];if(!I)return;const {h,tot}=invTab(I.rows,false,true);
+ previewHTML('Inventurbericht '+I.d,`<div class="doc" style="font-size:11px">${invKopf('Inventurbericht',I.d)}<table style="width:100%;border-collapse:collapse"><tr><th align="left">Artikel</th><th align="left">Einheit</th><th class="r">Soll</th><th class="r">gezählt</th><th class="r">letzter EK</th><th class="r">Wert</th><th class="r">Diff.</th></tr>${h}
+ <tr style="font-weight:700;border-top:2px solid #222"><td colspan="5">Inventurwert gesamt</td><td class="r">${money(tot)}</td><td></td></tr></table>
+ <p>${I.diff} Abweichung${I.diff===1?'':'en'} gebucht am ${fdate(I.am)}. Bewertung nach dem letzten Einkaufspreis.</p><p style="margin-top:24px">Ort, Datum ______________________ &nbsp;&nbsp; Unterschrift ______________________</p></div>`)}
 
 /* ===================== Start ===================== */
 load();if(location.hash==='#handy'||location.hash.startsWith('#h='))handyStart();else{render();setTimeout(()=>startHints(false),400);if(window.__TAURI__){setTimeout(()=>handyAuto(false),1500);setInterval(()=>handyAuto(false),600000);setTimeout(kernStart,800);setTimeout(updateCheck,4000)}}

@@ -1479,7 +1479,7 @@ async function kernSync(manuell){
   pc.forEach(c=>{if(!c.geloescht&&!aktiv.has(c.id)&&HP[c.id]!==undefined){c.geloescht=true;c.geaendert=kNow();delete HP[c.id];pd=true}});
   if(pd){pf.eintraege=pc;pf.geaendert=kNow();await kWrite('projekte.json',pf)}
   await kernSicherung();
-  K.last=kNow();K.fehler='';localStorage.setItem(curKey(),JSON.stringify(S));
+  K.last=kNow();K.fehler='';await kStatus(true);localStorage.setItem(curKey(),JSON.stringify(S));
   if(neuLokal&&!manuell)toast(`🔗 Datenkern: ${neuLokal} Änderung${neuLokal>1?'en':''} aus anderen Apps übernommen`);
   if(manuell)toast(`🔗 Datenkern abgeglichen${neuLokal?` · ${neuLokal} übernommen`:''}${inKern?` · ${inKern} neu im Kern`:''}`);
   if(VIEW!=='neu'&&$('#modal').classList.contains('hidden'))render();return true}
@@ -1490,6 +1490,7 @@ const kIsNeu=id=>(S.kern&&S.kern.neu||[]).some(x=>x.id===id);
 function kSeen(typ){if(!(S.kern.neu||[]).some(x=>x.typ===typ))return;setTimeout(()=>{S.kern.neu=S.kern.neu.filter(x=>x.typ!==typ);save();navDot()},50)}
 const KNEU=`<span class="badge" style="background:#e0ecff;color:#1d4ed8;margin-left:6px" title="aus einer anderen App übernommen/geändert">🔗 neu</span>`;
 function navDot(){const b=document.querySelector('#nav [data-v="kunden"]');if(!b)return;const n=(S.kern&&S.kern.neu||[]).length;b.innerHTML='👥 Kunden &amp; Lieferanten'+(n?` <span style="background:#d90746;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px" title="${n} Änderung(en) aus anderen Apps">${n}</span>`:'')}
+async function kStatus(an){try{let v='';try{v=await TAU().app.getVersion()}catch(e){}await inv('write_text',{path:pjoin(S.kern.pfad,'_status','angebote.json'),data:JSON.stringify({app:'angebote',name:'Angebots-Assistent',version:v,an,last:S.kern.last||kNow(),fehler:''},null,1)})}catch(e){}}
 function kernBald(){if(!kernAn())return;clearTimeout(KTIMER);KTIMER=setTimeout(()=>kernSync(false),2500)}
 async function kernSicherung(){const K=S.kern,t=today();if(K.sichTag===t)return;const dir=pjoin(K.pfad,'sicherung');
  for(const f of ['firma.json','kunden.json','lieferanten.json','personen.json','projekte.json']){const src=pjoin(K.pfad,f);if(await inv('path_exists',{path:src}))await inv('copy_file',{from:src,to:pjoin(dir,t+'_'+f)})}
@@ -1544,7 +1545,7 @@ async function kvApply(){const K=S.kern,fsel=$('#kvFirma');K.pfad=KV.pfad;K.h={}
  if(KV.R.firma){if(fsel&&fsel.value==='kern'){firmaIn(KV.R.firma);K.h.firma=kHash(firmaOut())}else K.h.firma=kHash(KV.R.firma)}
  K.an=true;K.prot=K.prot||[];kProt('kern','Mit Datenkern verbunden: '+KV.pfad);save();closeModal();const ok=await kernSync(true);render();
  if(ok)uiAlert('Datenkern verbunden.\nKunden, Lieferanten, Mitarbeiter, Firmendaten und Projekte werden ab jetzt automatisch abgeglichen (beim Start, nach Änderungen und alle 5 Minuten).')}
-function kernTrennen(){uiConfirm('Verbindung zum Datenkern trennen?\nDeine Daten bleiben in der App und im Kern-Ordner erhalten, es wird nur nicht mehr abgeglichen.',()=>{S.kern.an=false;kProt('kern','Verbindung getrennt');save();render()})}
+function kernTrennen(){uiConfirm('Verbindung zum Datenkern trennen?\nDeine Daten bleiben in der App und im Kern-Ordner erhalten, es wird nur nicht mehr abgeglichen.',()=>{S.kern.an=false;kProt('kern','Verbindung getrennt');kStatus(false);save();render()})}
 function kernProt(){openModal('🔗 Datenkern – Protokoll',(S.kern.prot||[]).length?`<table>${S.kern.prot.map(p=>`<tr><td class="mut" style="white-space:nowrap">${new Date(p.t).toLocaleString('de-DE')}</td><td style="word-break:break-word">${esc(p.text.length>400?p.text.slice(0,400)+' …':p.text)}</td></tr>`).join('')}</table>`:'<p class="mut">Noch keine Einträge.</p>',`<button class="btn sm" onclick="closeModal()">Schließen</button>`,true)}
 function kernCard(){const K=S.kern,t=!!TAU();
  return `<div class="card"><div class="row"><h3 style="margin:0">🔗 Gemeinsame Daten (Datenkern „HTT-Daten“)</h3><span class="sp"></span>${K.an?`<span class="badge" style="background:${K.fehler?'#fde2e1;color:#b42318':'#dcfae6;color:#067647'}">${K.fehler?'⚠ nicht erreichbar':'● verbunden'}</span>`:'<span class="badge">nicht verbunden</span>'}</div>

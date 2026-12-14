@@ -80,13 +80,24 @@ fn copy_file(from: String, to: String) -> Result<(), String> {
 #[tauri::command]
 fn remove_backup(path: String) -> Result<(), String> {
     let p = Path::new(&path);
-    let ok_dir = p.parent().and_then(|d| d.file_name()).map(|n| n.to_string_lossy().to_lowercase() == "sicherung").unwrap_or(false)
+    let ok_dir = p.ancestors().skip(1).any(|d| d.file_name().map(|n| n.to_string_lossy().to_lowercase() == "sicherung").unwrap_or(false))
         || p.file_name().map(|n| n.to_string_lossy().starts_with("Angebots-Assistent_Sicherung_")).unwrap_or(false);
     let ok_ext = path.to_lowercase().ends_with(".json");
     if !ok_dir || !ok_ext {
         return Err("Nur alte Sicherungen dürfen gelöscht werden.".into());
     }
     std::fs::remove_file(p).map_err(err("Löschen fehlgeschlagen"))
+}
+
+/// Entfernt nur Sperrdateien (*.lock im Ordner „_lock“)
+#[tauri::command]
+fn remove_lock(path: String) -> Result<(), String> {
+    let p = Path::new(&path);
+    let ok = path.to_lowercase().ends_with(".lock")
+        && p.parent().and_then(|d| d.file_name()).map(|n| n.to_string_lossy() == "_lock").unwrap_or(false);
+    if !ok { return Err("Nur Sperrdateien dürfen entfernt werden.".into()); }
+    if p.exists() { std::fs::remove_file(p).map_err(err("Entfernen fehlgeschlagen"))?; }
+    Ok(())
 }
 
 /// Öffnet eine Datei oder einen Ordner mit dem Standardprogramm (Explorer, PDF-Anzeige …)
@@ -221,7 +232,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             list_dir, path_exists, read_text, write_text, make_dir, move_file, copy_file,
-            remove_backup, open_path, ocr_image, save_pdf
+            remove_backup, remove_lock, open_path, ocr_image, save_pdf
         ])
         .run(tauri::generate_context!())
         .expect("Fehler beim Starten des Angebots-Assistenten");

@@ -1418,8 +1418,29 @@ function vSettings(m){const s=S.settings;const fld=(k,l,t='text')=>`<div class="
  <div class="card"><h3>Datensicherung manuell</h3><div class="row"><button class="btn sec" onclick="exportFile('Angebots-Assistent_Sicherung_'+today()+'.json',JSON.stringify(S,null,1),'application/json')">💾 Sicherung exportieren</button><button class="btn sec" onclick="pickFile('.json',t=>{try{S=JSON.parse(t);save();toast('Sicherung geladen');render()}catch(e){uiAlert('Ungültige Datei')}})">📂 Sicherung laden</button><button class="btn del" onclick="uiConfirm('Alle Daten auf Beispielzustand zurücksetzen?',()=>{S=defaultState();save();render()})">Zurücksetzen</button></div>
  <p class="mut">${TAU()?'Exporte (PDF, SDI-XML, Sicherung) werden direkt auf dem Desktop gespeichert.':'In der fertigen Windows-App werden Exporte (PDF, SDI-XML, Sicherung) direkt auf dem Desktop gespeichert.'}</p></div>`}
 
+/* ===== HTT-Baustein v1 – gemeinsam für alle HTT-Apps: Datenkern-Ordner aus der App-Zentrale, Sperre, Status, Sicherung ===== */
+const HTT={fs:null,
+ j:(...a)=>a.filter(x=>x!=null&&x!=='').map((x,i,arr)=>{x=String(x);if(i)x=x.replace(/^[\\/]+/,'');if(i<arr.length-1)x=x.replace(/[\\/]+$/,'');return x}).join('\\'),
+ heute:()=>new Date().toISOString().slice(0,10),
+ async cfgDatei(){return HTT.j(await HTT.fs.home(),'.htt','einstellungen.json')},
+ async cfg(){try{if(!HTT.fs)return null;const p=await HTT.cfgDatei();if(!(await HTT.fs.exists(p)))return null;return JSON.parse(await HTT.fs.read(p))}catch(e){return null}},
+ async kernPfad(){const c=await HTT.cfg();return(c&&c.kernPfad)||''},
+ async zentrale(){return !!(await HTT.cfg())},
+ // Sperre: nur eine App schreibt gleichzeitig in den Datenkern (max. 3 s warten, Sperre verfällt nach 15 s)
+ async sperre(pfad,fn){const d=HTT.j(pfad,'_lock'),lk=HTT.j(d,'kern.lock');
+  for(let i=0;i<30;i++){let frei=true;try{if(await HTT.fs.exists(lk)){const t=+(await HTT.fs.read(lk))||0;if(Date.now()-t<15000)frei=false}}catch(e){}if(frei)break;await new Promise(r=>setTimeout(r,100))}
+  try{await HTT.fs.mkdir(d);await HTT.fs.write(lk,String(Date.now()))}catch(e){}
+  try{return await fn()}finally{try{await HTT.fs.remove(lk)}catch(e){}}},
+ async status(pfad,o){try{const d=HTT.j(pfad,'_status');await HTT.fs.mkdir(d);const f=HTT.j(d,o.app+'.json');let alt={};try{if(await HTT.fs.exists(f))alt=JSON.parse(await HTT.fs.read(f))}catch(e){}
+  await HTT.fs.write(f,JSON.stringify({...alt,...o,last:new Date().toISOString()},null,1))}catch(e){}},
+ // Tägliche Sicherung in HTT-Daten\sicherung\<app>\, ältere als „tage“ werden entfernt
+ async sicherung(pfad,app,daten,tage=30){const d=HTT.j(pfad,'sicherung',app),f=HTT.j(d,`${app}_${HTT.heute()}.json`);await HTT.fs.mkdir(d);await HTT.fs.write(f,daten);
+  try{const g=new Date(Date.now()-tage*864e5).toISOString().slice(0,10);for(const n of await HTT.fs.list(d)){const m=String(n).match(/_(\d{4}-\d{2}-\d{2})\.json$/);if(m&&m[1]<g)await HTT.fs.remove(HTT.j(d,n))}}catch(e){}
+  await HTT.status(pfad,{app,sicherung:HTT.heute()});return f}};
+
 /* ===================== Windows-App (Tauri) ===================== */
 const TAU=()=>window.__TAURI__||null;
+if(window.__TAURI__)HTT.fs={exists:p=>inv('path_exists',{path:p}),read:p=>inv('read_text',{path:p}),write:(p,d)=>inv('write_text',{path:p,data:d}),mkdir:p=>inv('make_dir',{path:p}),list:d=>inv('list_dir',{dir:d}),remove:p=>/\.lock$/i.test(p)?inv('remove_lock',{path:p}):inv('remove_backup',{path:p}),home:()=>window.__TAURI__.path.homeDir()};
 const inv=(c,a)=>TAU().core.invoke(c,a);
 const pjoin=(...a)=>a.filter(x=>x!=null&&x!=='').map((x,i)=>i?String(x).replace(/^[\\/]+/,''):String(x)).map((x,i,arr)=>i<arr.length-1?x.replace(/[\\/]+$/,''):x).join('\\');
 const fnSafe=s=>String(s||'').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim().slice(0,120);
@@ -1438,7 +1459,7 @@ async function pdfDesktop(){
   openModal('PDF gespeichert',`<p style="margin-top:0">Auf dem Desktop gespeichert:<br><b>${esc(name)}</b></p>`,`<button class="btn sec sm" onclick="closeModal()">OK</button><button class="btn sm" onclick="inv('open_path',{path:PDFPATH}).catch(e=>toast(''+e));closeModal()">📄 Öffnen</button>`)}
  catch(e){uiAlert('PDF konnte nicht gespeichert werden:\n'+e+'\n\nAlternative: „Drucken“ und als Drucker „Microsoft Print to PDF“ wählen.')}}
 let PDFPATH='';
-async function updateCheck(){const T_=TAU();if(!T_||!T_.updater)return;try{const up=await T_.updater.check();if(!up)return;
+async function updateCheck(){const T_=TAU();if(!T_||!T_.updater)return;try{const up=await T_.updater.check();if(!up)return;if(await HTT.zentrale()){toast(`Update ${up.version} verfügbar – bitte über die App-Zentrale installieren`);return}
  uiConfirm(`Neue Version ${up.version} verfügbar (installiert: ${up.currentVersion}).\nJetzt installieren? Die App startet danach neu – deine Daten bleiben erhalten.`,async()=>{try{toast('Update wird geladen …');save();await up.downloadAndInstall();await T_.process.relaunch()}catch(e){uiAlert('Update fehlgeschlagen:\n'+e)}})}catch(e){}}
 
 /* ===================== Projektnummern ===================== */
@@ -1467,7 +1488,8 @@ function kNextId(pre,list){let mx=0;list.forEach(c=>{const m=String(c.id||'').ma
 function firmaOut(){const s=S.settings,o={};FIRMA_F.forEach(k=>o[k]=k==='logo'?(s.logo==='std'?IMG_LOGO:(s.logo||'')):(s[k]??''));return o}
 function firmaIn(c){FIRMA_F.forEach(k=>{if(!(k in c))return;S.settings[k]=k==='logo'?(c.logo===IMG_LOGO?'std':c.logo):c[k]})}
 
-async function kernSync(manuell){
+async function kernSync(manuell){if(!kernAn()||KSYNC)return kernSyncInner(manuell);return HTT.sperre(S.kern.pfad,()=>kernSyncInner(manuell))}
+async function kernSyncInner(manuell){
  if(!kernAn()){if(manuell)toast(TAU()?'Datenkern ist nicht verbunden':'Der Datenkern geht nur in der Windows-App');return false}
  if(KSYNC)return false;KSYNC=true;const K=S.kern;K.h=K.h||{};let neuLokal=0,inKern=0;
  try{
@@ -1516,6 +1538,7 @@ async function kernSync(manuell){
   if(pd){pf.eintraege=pc;pf.geaendert=kNow();await kWrite('projekte.json',pf)}
   await kFinanzen();
   await kernSicherung();
+  if(K.sichApp!==today()){await HTT.sicherung(K.pfad,'angebote',JSON.stringify(S));K.sichApp=today();S.sich.last=today()}
   K.last=kNow();K.fehler='';await kStatus(true);localStorage.setItem(curKey(),JSON.stringify(S));
   if(neuLokal&&!manuell)toast(`🔗 Datenkern: ${neuLokal} Änderung${neuLokal>1?'en':''} aus anderen Apps übernommen`);
   if(manuell)toast(`🔗 Datenkern abgeglichen${neuLokal?` · ${neuLokal} übernommen`:''}${inKern?` · ${inKern} neu im Kern`:''}`);
@@ -1539,9 +1562,9 @@ function finanzDaten(){const E=[];
  return E}
 async function kFinanzen(){const E=finanzDaten(),h=JSON.stringify(E);if(h===S.kern.hFin)return;
  await inv('write_text',{path:pjoin(S.kern.pfad,'finanzen.json'),data:JSON.stringify({app:'htt-daten',v:1,typ:'finanzen',von:'angebote',geaendert:kNow(),hinweis:'Einnahmen = Zahlungseingänge je MwSt-Satz; Ausgaben = Wareneingänge (netto, 22 %)',eintraege:E},null,1)});S.kern.hFin=h}
-async function kStatus(an){try{let v='';try{v=await TAU().app.getVersion()}catch(e){}await inv('write_text',{path:pjoin(S.kern.pfad,'_status','angebote.json'),data:JSON.stringify({app:'angebote',name:'Angebots-Assistent',version:v,an,last:S.kern.last||kNow(),fehler:''},null,1)})}catch(e){}}
+async function kStatus(an){let v='';try{v=await TAU().app.getVersion()}catch(e){}await HTT.status(S.kern.pfad,{app:'angebote',name:'Angebots-Assistent',version:v,an,fehler:''})}
 function kernBald(){if(!kernAn())return;clearTimeout(KTIMER);KTIMER=setTimeout(()=>kernSync(false),2500)}
-async function kernSicherung(){const K=S.kern,t=today();if(K.sichTag===t)return;const dir=pjoin(K.pfad,'sicherung');
+async function kernSicherung(){const K=S.kern,t=today();if(K.sichTag===t)return;const dir=pjoin(K.pfad,'sicherung','datenkern');
  for(const f of ['firma.json','kunden.json','lieferanten.json','personen.json','projekte.json']){const src=pjoin(K.pfad,f);if(await inv('path_exists',{path:src}))await inv('copy_file',{from:src,to:pjoin(dir,t+'_'+f)})}
  try{const grenze=addDays(t,-30);for(const f of await inv('list_dir',{dir})){const m=f.match(/^(\d{4}-\d{2}-\d{2})_.*\.json$/);if(m&&m[1]<grenze)await inv('remove_backup',{path:pjoin(dir,f)})}}catch(e){}
  K.sichTag=t}
@@ -1599,12 +1622,13 @@ function kernProt(){openModal('🔗 Datenkern – Protokoll',(S.kern.prot||[]).l
 function kernCard(){const K=S.kern,t=!!TAU();
  return `<div class="card"><div class="row"><h3 style="margin:0">🔗 Gemeinsame Daten (Datenkern „HTT-Daten“)</h3><span class="sp"></span>${K.an?`<span class="badge" style="background:${K.fehler?'#fde2e1;color:#b42318':'#dcfae6;color:#067647'}">${K.fehler?'⚠ nicht erreichbar':'● verbunden'}</span>`:'<span class="badge">nicht verbunden</span>'}</div>
  <p class="mut" style="margin:6px 0 10px">Firmendaten, Kunden, Lieferanten, Mitarbeiter und Projekte liegen in einem gemeinsamen Ordner, den später auch DiCo Manager, Stromlaufplan, Hydraulikschema und Jahresbilanz nutzen. Angebote, Rechnungen und Stunden bleiben hier in der App. Jedes Projekt bekommt eine Projektnummer (z. B. ${esc(Object.values(S.pnr||{})[0]||'P-2026-001')}).</p>
- <div class="field"><label>Ordner</label><div class="row"><input id="kernPfad" style="flex:1" value="${esc(K.an?K.pfad:(K.pfad||KV_VORSCHLAG))}" ${K.an?'readonly':''} placeholder="z. B. C:\\HTT-Daten">${K.an?'':`<button class="btn sec sm" onclick="pickFolder(p=>{$('#kernPfad').value=p})">Ordner wählen…</button><button class="btn sm" onclick="kernVerbinden($('#kernPfad').value.trim())">Vorschau &amp; verbinden</button>`}</div></div>
+ <div class="field"><label>Ordner${K.zentrale?' <span class="mut">(eingestellt in der App-Zentrale)</span>':''}</label><div class="row"><input id="kernPfad" style="flex:1" value="${esc(K.zentrale||(K.an?K.pfad:(K.pfad||KV_VORSCHLAG)))}" ${K.an||K.zentrale?'readonly':''} placeholder="z. B. C:\\HTT-Daten">${K.an&&K.pfad===(K.zentrale||K.pfad)?'':`${K.zentrale?'':`<button class="btn sec sm" onclick="pickFolder(p=>{$('#kernPfad').value=p})">Ordner wählen…</button>`}<button class="btn sm" onclick="kernVerbinden($('#kernPfad').value.trim())">Vorschau &amp; verbinden</button>`}</div></div>
  ${K.an?`<div class="row" style="margin-top:8px"><button class="btn sec sm" onclick="kernSync(true)">🔄 Jetzt abgleichen</button><button class="btn sec sm" onclick="inv('open_path',{path:S.kern.pfad}).catch(e=>toast(''+e))">📂 Ordner öffnen</button><button class="btn sec sm" onclick="kernProt()">📋 Protokoll (${(K.prot||[]).length})</button><button class="btn del sm" onclick="kernTrennen()">Trennen</button><span class="mut">${K.fehler?`<span style="color:#b42318">${esc(K.fehler)}</span>`:K.last?'Zuletzt abgeglichen: '+new Date(K.last).toLocaleString('de-DE'):''}</span></div>`:''}
  ${t?'':`<div class="mut" style="margin-top:8px">ℹ️ Der Datenkern funktioniert nur in der Windows-App (hier im Browser kein Zugriff auf Ordner).</div>`}
  <div class="mut" style="margin-top:6px">Vorerst lokal auf dem PC; später kann der Ordner in die Cloud (z. B. Google Drive) verschoben werden – dann hier neu verbinden.</div></div>`}
 let KV_VORSCHLAG='';
-async function kernStart(){if(!TAU())return;try{KV_VORSCHLAG=pjoin(await TAU().path.documentDir(),'HTT-Daten')}catch(e){}if(kernAn())kernSync(false);setInterval(()=>kernSync(false),300000)}
+async function kernStart(){if(!TAU())return;try{KV_VORSCHLAG=pjoin(await TAU().path.documentDir(),'HTT-Daten')}catch(e){}
+ const zp=await HTT.kernPfad();S.kern.zentrale=zp||'';if(zp&&!isDemo()&&(!S.kern.an||S.kern.pfad!==zp)){setTimeout(()=>{toast('Datenkern-Ordner aus der App-Zentrale – bitte Vorschau prüfen und verbinden');go('settings');kernVerbinden(zp)},1500);return}if(kernAn())kernSync(false);setInterval(()=>kernSync(false),300000)}
 
 /* ===================== Lager & Inventur ===================== */
 // Ein Lager in drei Bereichen: Magazin, Fahrzeug, Material auf Baustelle (je Projekt). Bewertung: letzter Einkaufspreis.

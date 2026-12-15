@@ -541,7 +541,9 @@ function vDocs(m){
 }
 /* --- Startseite / Hinweise --- */
 const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
-function hints(){const H=[],td=today();if(TAU()&&DS.ohne&&!isDemo())H.push({prio:0,ic:'⚠️',txt:'<b>Kein Datenkern eingestellt</b> · die Daten liegen nur im begrenzten Programmspeicher. Bitte in der App-Zentrale den Datenkern-Ordner einstellen.',act:''});
+// Lieferscheine an Kunden, älter als 30 Tage, ohne spätere Rechnung im selben Projekt
+function lsOffen(){const td=today();return S.docs.filter(d=>d.typ==='LS'&&d.nr&&d.datum&&daysBetween(d.datum,td)>30&&!projZu(rootOf(d))&&!S.docs.some(r=>r.typ==='RE'&&r.sub!=='GS'&&rootOf(r)===rootOf(d)&&(r.datum||'')>=d.datum))}
+function hints(){const H=[],td=today();{const L=lsOffen();if(L.length)H.push({prio:2,ic:'🟠',txt:`<b>${L.length} Lieferschein${L.length>1?'e':''} seit über 30 Tagen nicht verrechnet</b> · ${L.slice(0,4).map(d=>esc(d.nr)+' '+esc((kById(d.kundeId)||{}).name||'')).join(', ')}${L.length>4?' …':''}`,act:`<button class="btn sec sm" onclick="closeModal();DFILTER='LS';go('docs')">Lieferscheine</button>`})}if(TAU()&&DS.ohne&&!isDemo())H.push({prio:0,ic:'⚠️',txt:'<b>Kein Datenkern eingestellt</b> · die Daten liegen nur im begrenzten Programmspeicher. Bitte in der App-Zentrale den Datenkern-Ordner einstellen.',act:''});
  S.docs.filter(d=>d.typ==='RE'&&d.sub!=='GS').forEach(d=>{const ps=payState(d);if(ps.st==='bezahlt')return;const k=kById(d.kundeId)||{},f=faelligOf(d),dd=daysBetween(f,td);
   if(dd>0)H.push({prio:1,ic:'🔴',txt:`<b>${esc(d.nr)}</b> · ${esc(k.name||'')} · ${money(ps.open)} offen · seit ${dd} Tag${dd===1?'':'en'} überfällig${(d.mahn||[]).length?` · zuletzt ${['','Erinnerung','Mahnung','Letzte Mahnung'][d.mahn.at(-1).s]} ${fdate(d.mahn.at(-1).d)}`:''}`,act:`<button class="btn sm" onclick="mahnModal('${d.id}')">⚠ Mahnen</button><button class="btn sec sm" onclick="zahlModal('${d.id}')">💶 Zahlung</button>`});
   else if(dd>=-7)H.push({prio:3,ic:'🟡',txt:`<b>${esc(d.nr)}</b> · ${esc(k.name||'')} · ${money(ps.open)} · wird ${dd===0?'heute':'am '+fdate(f)} fällig`,act:`<button class="btn sec sm" onclick="zahlModal('${d.id}')">💶 Zahlung</button>`})});
@@ -673,10 +675,13 @@ function projAbschliessen(root){const P=projects().find(x=>x.root===root);if(!P)
   :x.k==='bez'?'<span class="mut">bleibt in den offenen Posten und in der Mahnliste</span>':'';
  openModal('🔒 Projekt '+(pnrOf(root)||'')+' abschließen',L.length?`<p style="margin-top:0">Noch offen:</p><table>${L.map(x=>`<tr><td style="width:40%"><b>${esc(x.t)}</b>${x.info?`<div class="mut">${esc(x.info)}</div>`:''}</td><td>${hilfe(x)}</td></tr>`).join('')}</table>
   <div class="field" style="margin-top:10px"><label>Grund / Notiz (Pflicht, wenn noch etwas offen ist)</label><input id="paG" oninput="$('#paOk').disabled=!(this.value.trim()&&$('#paT').checked)"></div>
-  <label class="chk"><input type="checkbox" id="paT" onchange="$('#paOk').disabled=!($('#paG').value.trim()&&this.checked)"> Mir ist bewusst, dass noch etwas offen ist – trotzdem abschließen</label>`
-  :`<p style="margin-top:0">✓ Alles erledigt. Das Projekt wird als abgeschlossen markiert und verschwindet aus den aktiven Listen und aus der Baustellen-Auswahl. Wieder öffnen ist jederzeit möglich.</p><div class="field"><label>Notiz (optional)</label><input id="paG"></div>`,
+  <label class="chk"><input type="checkbox" id="paT" onchange="$('#paOk').disabled=!($('#paG').value.trim()&&this.checked)"> Mir ist bewusst, dass noch etwas offen ist – trotzdem abschließen</label>`+wartVorschlagHTML(P)
+  :`<p style="margin-top:0">✓ Alles erledigt. Das Projekt wird als abgeschlossen markiert und verschwindet aus den aktiven Listen und aus der Baustellen-Auswahl. Wieder öffnen ist jederzeit möglich.</p><div class="field"><label>Notiz (optional)</label><input id="paG"></div>`+wartVorschlagHTML(P),
   `<button class="btn sec sm" onclick="projView('${root}')">Abbrechen</button><button class="btn sm" id="paOk" ${L.length?'disabled':''} onclick="projZuSave('${root}')">${L.length?'Trotzdem abschließen':'Abschließen'}</button>`,true)}
-function projZuSave(root){const P=projects().find(x=>x.root===root);const L=projPunkte(P).filter(x=>!x.ok).map(x=>x.t);S.projAbg=S.projAbg||{};S.projAbg[root]={d:today(),offen:L,grund:($('#paG')&&$('#paG').value.trim())||''};
+const WART_VON={PH01:'PW01',PH02:'PW02',PH03:'PW03',PP01:'PW04',PP02:'PW04',PP03:'PW04',PE04:'PW05',PE08:'PW05'};
+function wartVorschlag(P){const r=new Set();P.docs.forEach(d=>(d.pos||[]).forEach(p=>{if(p.ref&&WART_VON[p.ref])r.add(WART_VON[p.ref])}));return[...r].filter(x=>pById(x)&&!S.wart.some(w=>w.root===P.root&&w.ref===x))}
+function wartVorschlagHTML(P){const L=wartVorschlag(P);if(!L.length||!P.base.kundeId)return'';return `<div class="card" style="margin:12px 0 0;background:#f6faf6"><b>🔧 Wartung vormerken?</b>${L.map(r=>{const m=WINT[r]||12;return `<label class="chk" style="margin-top:6px"><input type="checkbox" class="paW" value="${r}" checked> ${esc(nm(pById(r),'de'))} – in ${m} Monaten (${fdate(addMonths(today(),m))})</label>`}).join('')}<div class="mut" style="margin-top:4px">Häkchen weg = keine Wartung anlegen</div></div>`}
+function projZuSave(root){const P=projects().find(x=>x.root===root);const WV=[...document.querySelectorAll('.paW:checked')].map(x=>x.value);WV.forEach(r=>wartAnlegen(P.base.kundeId,root,r,P.base.baustelle||''));if(WV.length)setTimeout(()=>toast(WV.length+' Wartung'+(WV.length>1?'en':'')+' vorgemerkt'),900);const L=projPunkte(P).filter(x=>!x.ok).map(x=>x.t);S.projAbg=S.projAbg||{};S.projAbg[root]={d:today(),offen:L,grund:($('#paG')&&$('#paG').value.trim())||''};
  logAdd(P.base,'Projekt abgeschlossen',(L.length?'mit offenen Punkten: '+L.join(', '):'alles erledigt')+(S.projAbg[root].grund?' · '+S.projAbg[root].grund:''));save();kernBald();toast('Projekt abgeschlossen');projView(root)}
 function projWieder(root){uiConfirm('Projekt wieder öffnen?',()=>{const P=projects().find(x=>x.root===root);delete S.projAbg[root];if(P)logAdd(P.base,'Projekt wieder geöffnet','');save();kernBald();projView(root)})}
 /* Andere App direkt beim Projekt öffnen: Auftrag in HTT-Daten\_auftrag, die App holt ihn ab (läuft sie nicht, wird sie gestartet) */
@@ -692,11 +697,13 @@ let LEBT=0;async function auftragPruefen(){if(!kernAn()||isDemo())return;const p
  try{const p=pjoin(pf,'_auftrag','angebote.json');if(!(await inv('path_exists',{path:p})))return;const a=JSON.parse(await inv('read_text',{path:p}));if(!a||!a.id||a.id===AUFTR_LETZT||Date.now()-(a.zeit||0)>600000)return;AUFTR_LETZT=a.id;localStorage.setItem('ang-auftrag',a.id);auftragAusfuehren(a)}catch(e){}}
 function auftragAusfuehren(a){const z=a.ziel||'';closeModal();
  if(z==='projekt'){const P=projects().find(P=>pnrOf(P.root)===a.projekt);if(P){go('docs');projView(P.root)}else toast('Projekt '+a.projekt+' nicht gefunden');return}
- if(z==='liste'){DFILTER=a.filter||'';go('docs');return}if(z==='lager'){LTAB=a.ort||'mag';go('lager');return}go('start')}
+ if(z==='liste'){DFILTER=a.filter||'';go('docs');return}if(z==='mahnen'){const d=S.docs.find(x=>x.typ==='RE'&&x.nr===a.nr);if(d){DFILTER='OP';go('docs');mahnModal(d.id)}else toast('Rechnung '+a.nr+' nicht gefunden');return}if(z==='lager'){LTAB=a.ort||'mag';go('lager');return}go('start')}
 /* Punkte für die Seite „Heute“ der App-Zentrale */
 function heuteDaten(){const td=today(),O=[],add=(f,t,ziel,n)=>O.push({farbe:f,text:t,ziel:{app:'angebote',...ziel},n:n||1});
  const ue=S.docs.filter(d=>d.typ==='RE'&&d.sub!=='GS'&&d.nr).map(d=>({d,ps:payState(d)})).filter(x=>x.ps.open>0.005&&daysBetween(faelligOf(x.d),td)>0);
- if(ue.length)add('rot',`${ue.length} Rechnung${ue.length>1?'en':''} überfällig (${money(r2(ue.reduce((s,x)=>s+x.ps.open,0)))})`,{ziel:'liste',filter:'OP'},ue.length);
+ ue.sort((a,b)=>faelligOf(a.d).localeCompare(faelligOf(b.d)));ue.slice(0,5).forEach(x=>{const k=kById(x.d.kundeId)||{},dd=daysBetween(faelligOf(x.d),td),m=(x.d.mahn||[]).at(-1);O.push({farbe:'rot',text:`${x.d.nr} · ${k.name||''} · ${money(x.ps.open)} seit ${dd} Tag${dd===1?'':'en'} überfällig${m?' · zuletzt '+['','Erinnerung','Mahnung','Letzte Mahnung'][m.s]+' '+fdate(m.d):''}`,ziel:{app:'angebote',ziel:'mahnen',nr:x.d.nr},knopf:'⚠ Mahnen',n:1})});
+ if(ue.length>5)add('rot',`${ue.length-5} weitere Rechnung${ue.length-5>1?'en':''} überfällig`,{ziel:'liste',filter:'OP'},ue.length-5);
+ const lsO=lsOffen();if(lsO.length)add('orange',`${lsO.length} Lieferschein${lsO.length>1?'e':''} seit über 30 Tagen nicht verrechnet`,{ziel:'liste',filter:'LS'},lsO.length);
  const an=S.docs.filter(d=>d.typ==='AN'&&d.status==='offen'&&d.datum&&daysBetween(d.datum,td)>14);if(an.length)add('orange',`${an.length} Angebot${an.length>1?'e':''} seit über 14 Tagen ohne Antwort`,{ziel:'liste',filter:'AN'},an.length);
  const wa=S.wart.filter(w=>w.aktiv&&daysBetween(td,w.next)<=0);if(wa.length)add('orange','Wartung fällig: '+wa.slice(0,4).map(w=>(kById(w.kundeId)||{}).name||wName(w)).join(', ')+(wa.length>4?' …':''),{ziel:'start'},wa.length);
  projects().forEach(P=>{const nr=pnrOf(P.root);if(!nr||projZu(P.root))return;
@@ -1151,7 +1158,15 @@ function drawKF(){const k=KD,inp=(a,i,f,ph,w)=>`<input data-${a}="${i}:${f}" val
   <div class="row" style="margin-top:6px">${inp('ra',i,'piva','P.IVA','130px')}${inp('ra',i,'cf','Steuernr.','150px')}${inp('ra',i,'sdi','SDI-Kodex','90px')}${inp('ra',i,'pec','PEC')}</div></div>`).join('')}
  <div class="row"><button class="btn sec sm" onclick="kfSync();KD.radr.push({id:uid(),bez:'',name:'',strasse:'',plz:'',ort:'',prov:'BZ',land:'IT',piva:'',cf:'',sdi:'',pec:''});drawKF()">+ Rechnungsadresse</button>${k.radrStd?`<button class="btn sec sm" onclick="kfSync();KD.radrStd='';drawKF()">kein Standard</button>`:''}</div>`,
  `<button class="btn sm" onclick="saveKunde()">Speichern</button>`,true)}
-function saveKunde(){kfSync();const o=KD;if(!o.name){$('#kf_name').focus();$('#kf_name').style.borderColor='#b42318';return}
+/* Doppelte Kunden erkennen: gleiche MwSt-Nr., gleiche Steuernummer oder gleicher Name (Wortreihenfolge egal) am selben Ort */
+const DUB_FORM=/^(srl|snc|sas|spa|gmbh|kg|og|ohg|ag|sa|ss|di|des|der|die|das|und|e|&|co)$/;
+const dubName=n=>String(n||'').toLowerCase().replace(/s\.r\.l\.|s\.n\.c\.|s\.a\.s\.|s\.p\.a\./g,' ').split(/[^a-zäöüßàèéìòù0-9]+/).filter(w=>w&&!DUB_FORM.test(w)).sort().join(' ');
+const dubOrt=o=>String(o||'').toLowerCase().split(/[\s\/-]+/)[0];
+function kundeDublette(o,selfId){const pi=String(o.piva||'').replace(/\D/g,''),cf=String(o.cf||'').toUpperCase().replace(/\s/g,''),n=dubName(o.name),ort=dubOrt(o.ort);
+ return S.kunden.find(k=>k.id!==selfId&&!k.geloescht&&((pi.length>=8&&String(k.piva||'').replace(/\D/g,'')===pi)||(cf.length>=11&&String(k.cf||'').toUpperCase().replace(/\s/g,'')===cf)||(n.length>=4&&dubName(k.name)===n&&(!ort||!k.ort||dubOrt(k.ort)===ort))))}
+function kundeDubNehmen(id){const wiz=KD&&KD._wiz;closeModal();if(wiz&&W){const k=kById(id);W.doc.kundeId=id;W.doc.lang=k.lang||W.doc.lang;render()}else kundeView(id)}
+function saveKunde(force){kfSync();const o=KD;if(!o.name){$('#kf_name').focus();$('#kf_name').style.borderColor='#b42318';return}
+ if(!o._id&&force!==true){const dup=kundeDublette(o);if(dup){const b=$('#kfDub');if(b)b.remove();$('#mbody').insertAdjacentHTML('afterbegin',`<div id="kfDub" class="card" style="border-color:#f0c36d;background:#fffaf0;margin:0 0 10px"><b>„${esc(dup.name)}“${dup.ort?', '+esc(dup.ort):''} gibt es schon</b>${dup.piva?' · MwSt '+esc(dup.piva):dup.cf?' · StNr '+esc(dup.cf):''}<div class="row" style="margin-top:8px"><button class="btn sm" onclick="kundeDubNehmen('${dup.id}')">Diesen nehmen</button><button class="btn sec sm" onclick="saveKunde(true)">Trotzdem neu anlegen</button></div></div>`);$('#mbody').scrollTop=0;return}}
  o.kontakte=o.kontakte.filter(c=>c.name);o.radr=o.radr.filter(r=>r.name||r.bez);o.radr.forEach(r=>{if(!r.name)r.name=r.bez});if(!o.radr.some(r=>r.id===o.radrStd))o.radrStd='';
  const id=o._id,wiz=o._wiz;delete o._id;delete o._wiz;
  if(id){Object.assign(kById(id),o)}else{o.id=uid();o.quelle='manuell';S.kunden.push(o);if(wiz&&W){W.doc.kundeId=o.id;W.doc.lang=o.lang}}save();closeModal();render()}

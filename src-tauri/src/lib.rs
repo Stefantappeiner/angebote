@@ -44,6 +44,28 @@ fn write_text(path: String, data: String) -> Result<(), String> {
     std::fs::rename(&tmp, &p).map_err(err("Speichern fehlgeschlagen"))
 }
 
+/// Bild (Base64) sicher als Datei schreiben
+#[tauri::command]
+fn write_b64(path: String, data: String) -> Result<(), String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data.as_bytes()).map_err(err("Bild ungültig"))?;
+    let p = PathBuf::from(&path);
+    if let Some(d) = p.parent() {
+        std::fs::create_dir_all(d).map_err(err("Ordner konnte nicht angelegt werden"))?;
+    }
+    let tmp = p.with_extension("tmp");
+    std::fs::write(&tmp, &bytes).map_err(err("Bild speichern fehlgeschlagen"))?;
+    std::fs::rename(&tmp, &p).map_err(err("Bild speichern fehlgeschlagen"))
+}
+
+/// Bild als Base64 lesen
+#[tauri::command]
+fn read_b64(path: String) -> Result<String, String> {
+    use base64::Engine;
+    let b = std::fs::read(&path).map_err(err("Bild nicht lesbar"))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode(b))
+}
+
 #[tauri::command]
 fn make_dir(path: String) -> Result<(), String> {
     std::fs::create_dir_all(&path).map_err(err("Ordner konnte nicht angelegt werden"))
@@ -232,7 +254,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             list_dir, path_exists, read_text, write_text, make_dir, move_file, copy_file,
-            remove_backup, remove_lock, open_path, ocr_image, save_pdf
+            remove_backup, remove_lock, open_path, ocr_image, save_pdf, write_b64, read_b64
         ])
         .run(tauri::generate_context!())
         .expect("Fehler beim Starten des Angebots-Assistenten");

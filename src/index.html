@@ -376,7 +376,39 @@ function migrate(){if(!S.bew)S.bew=[];if(!S.lagerFrei)S.lagerFrei={};if(!S.inven
  if(!(S.ver>=2)){const OLDH={PE01:0.8,PE02:1.0,PE03:0.9,PE04:6.0,PE05:1.2,PE06:4.0,PE07:1.5,PE08:2.5,PE09:0.4,PH01:24.0,PH02:14.0,PH03:24.0,PH04:4.0,PH05:0.25,PH06:2.0,PH07:5.0,PS01:4.0,PS02:3.0,PS03:8.0,PS04:5.0,PS05:2.5,PS06:2.0,PB01:1.2,PB02:0.9,PB03:0.7,PB04:4.0,PP01:0.7,PP02:6.0,PP03:0.4,PP04:4.0,PP05:6.0,PI01:0.5,PA01:3.0};const neu=Object.fromEntries(RAW_PAUSCH.map(r=>[r[0],r[7]]));
   S.pausch.forEach(p=>{const o=OLDH[p.id];if(o!==undefined&&neu[p.id]&&p.a.length===1&&p.a[0][0]==='L1'&&Math.abs(p.a[0][1]-o)<1e-9)p.a=neu[p.id].map(x=>[...x])});S.ver=2;save()}}
 let SAVEWARN=0;
-function save(){try{try{pnrAll()}catch(e){}localStorage.setItem(curKey(),JSON.stringify(S));kernBald();return true}catch(e){if(Date.now()-SAVEWARN>5000){SAVEWARN=Date.now();setTimeout(()=>uiAlert('Achtung: Der Speicher ist voll – die letzte Änderung konnte nicht dauerhaft gespeichert werden.\nBitte Fotos verkleinern/löschen oder eine Datensicherung machen.\n(In der Windows-App gibt es diese Grenze nicht.)'),50)}return false}}
+function save(){try{try{pnrAll()}catch(e){}if(dsAktiv()){dsSchreiben();kernBald();return true}localStorage.setItem(curKey(),JSON.stringify(S));kernBald();return true}catch(e){if(Date.now()-SAVEWARN>5000){SAVEWARN=Date.now();setTimeout(()=>uiAlert('Achtung: Der Speicher ist voll – die letzte Änderung konnte nicht dauerhaft gespeichert werden.\nBitte Fotos verkleinern/löschen oder eine Datensicherung machen.\n(In der Windows-App gibt es diese Grenze nicht.)'),50)}return false}}
+/* ===================== Datei-Speicher (A1): HTT-Daten\angebote\daten.json, Fotos als Dateien ===================== */
+const DS={an:false,ohne:false,pfad:'',dir:'',schreibt:false,wieder:false,fotos:new Set(),fehler:'',warn:0};
+const A1_NEU=['docs','waren','ls','bew','inventuren','fotos','zeiten','projAbg','projCheck','weLetzte','zahlGebucht','kArtPend','dicoIgn'];
+const dsAktiv=()=>DS.an&&!isDemo();
+function fotoName(v){let h=2166136261>>>0,g=5381>>>0;for(let i=0;i<v.length;i++){const c=v.charCodeAt(i);h=Math.imul(h^c,16777619)>>>0;g=(Math.imul(g,33)+c)>>>0}return h.toString(16).padStart(8,'0')+g.toString(16).padStart(8,'0')+(v.startsWith('data:image/png')?'.png':'.jpg')}
+function dsText(neu){const seen=new Set();return JSON.stringify(S,(k,v)=>{if(typeof v==='string'&&v.length>1500&&/^data:image\/(jpeg|png);base64,/.test(v)){const n=fotoName(v);if(!DS.fotos.has(n)&&!seen.has(n)){seen.add(n);neu.push([n,v])}return 'htt-datei:fotos/'+n}return v})}
+async function dsSchreiben(){if(!dsAktiv())return;if(DS.schreibt){DS.wieder=true;return}DS.schreibt=true;
+ try{do{DS.wieder=false;const neu=[];const txt=dsText(neu);
+   for(const[n,v]of neu){await inv('write_b64',{path:pjoin(DS.dir,'fotos',n),data:v.slice(v.indexOf(',')+1)});DS.fotos.add(n)}
+   await inv('write_text',{path:DS.pfad,data:txt});DS.fehler=''}while(DS.wieder)}
+ catch(e){DS.fehler=String(e&&e.message||e);if(Date.now()-DS.warn>10000){DS.warn=Date.now();uiAlert('Achtung: Speichern in die Datei fehlgeschlagen:\n'+DS.fehler+'\n\nOrdner: '+DS.dir+'\nBitte prüfen, ob der Ordner erreichbar ist.')}}
+ finally{DS.schreibt=false}}
+async function dsLesen(pfad){const refs=new Set();const o=JSON.parse(await inv('read_text',{path:pfad}),(k,v)=>{if(typeof v==='string'&&v.startsWith('htt-datei:'))refs.add(v);return v});
+ const m={};for(const r of refs){const rel=r.slice(10),n=rel.split('/').pop();try{m[r]=(/\.png$/i.test(n)?'data:image/png;base64,':'data:image/jpeg;base64,')+await inv('read_b64',{path:pjoin(DS.dir,...rel.split('/'))});DS.fotos.add(n)}catch(e){m[r]=''}}
+ const walk=x=>{if(Array.isArray(x)){for(let i=0;i<x.length;i++){if(typeof x[i]==='string'&&m[x[i]]!==undefined)x[i]=m[x[i]];else if(x[i]&&typeof x[i]==='object')walk(x[i])}}else if(x&&typeof x==='object'){for(const k in x){if(typeof x[k]==='string'&&m[x[k]]!==undefined)x[k]=m[x[k]];else if(x[k]&&typeof x[k]==='object')walk(x[k])}}};walk(o);return o}
+async function dsStart(){if(!TAU()||isDemo())return false;
+ let kp='';try{kp=await HTT.kernPfad()}catch(e){}if(!kp&&S&&S.kern&&S.kern.an&&S.kern.pfad)kp=S.kern.pfad;
+ if(!kp){DS.ohne=true;return false}DS.ohne=false;
+ DS.dir=pjoin(kp,'angebote');DS.pfad=pjoin(DS.dir,'daten.json');
+ try{try{for(const n of await inv('list_dir',{dir:pjoin(DS.dir,'fotos')}))DS.fotos.add(n)}catch(e){}
+  if(await inv('path_exists',{path:DS.pfad})){S=await dsLesen(DS.pfad);migrate();DS.an=true;dsAufraeumen();return true}
+  // Erster Start: Angebote, Rechnungen, Lieferscheine, Lager usw. neu beginnen – Einstellungen, Stammdaten und Nummernzähler bleiben
+  const alt=S,neu=clone(alt);A1_NEU.forEach(k=>{if(Array.isArray(neu[k]))neu[k]=[];else if(neu[k]&&typeof neu[k]==='object')neu[k]={};else delete neu[k]});if(!neu.docs)neu.docs=[];S=neu;migrate();
+  DS.an=true;await dsSchreiben();
+  const zur=DS.fehler?null:await dsLesen(DS.pfad);
+  if(!zur||JSON.stringify(zur)!==JSON.stringify(S)){DS.an=false;S=alt;uiAlert('Die Umstellung auf den Datei-Speicher hat nicht geklappt – es wird vorerst wie bisher weitergearbeitet.\n'+(DS.fehler||'Kontrolle der Datei fehlgeschlagen'));return false}
+  try{localStorage.setItem('ang-a1',today())}catch(e){}
+  setTimeout(()=>uiAlert('Die Daten des Angebots-Assistenten liegen jetzt als Datei im Datenkern:\n'+DS.pfad+'\n\nAngebote, Rechnungen, Lieferscheine und Lager beginnen neu. Einstellungen, Artikel, Pauschalen und Nummernzähler wurden übernommen.'),600);return true}
+ catch(e){DS.an=false;uiAlert('Datei-Speicher nicht verfügbar:\n'+String(e&&e.message||e)+'\nEs wird vorerst wie bisher weitergearbeitet.');return false}}
+// alter Programmspeicher bleibt 30 Tage als Reserve, dann wird er entfernt
+function dsAufraeumen(){try{const d=localStorage.getItem('ang-a1');if(d&&daysBetween(d,today())>30&&localStorage.getItem(LS_KEY)){localStorage.removeItem(LS_KEY)}}catch(e){}}
+
 
 /* ===================== Helfer ===================== */
 const $=s=>document.querySelector(s);
@@ -509,7 +541,7 @@ function vDocs(m){
 }
 /* --- Startseite / Hinweise --- */
 const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
-function hints(){const H=[],td=today();
+function hints(){const H=[],td=today();if(TAU()&&DS.ohne&&!isDemo())H.push({prio:0,ic:'⚠️',txt:'<b>Kein Datenkern eingestellt</b> · die Daten liegen nur im begrenzten Programmspeicher. Bitte in der App-Zentrale den Datenkern-Ordner einstellen.',act:''});
  S.docs.filter(d=>d.typ==='RE'&&d.sub!=='GS').forEach(d=>{const ps=payState(d);if(ps.st==='bezahlt')return;const k=kById(d.kundeId)||{},f=faelligOf(d),dd=daysBetween(f,td);
   if(dd>0)H.push({prio:1,ic:'🔴',txt:`<b>${esc(d.nr)}</b> · ${esc(k.name||'')} · ${money(ps.open)} offen · seit ${dd} Tag${dd===1?'':'en'} überfällig${(d.mahn||[]).length?` · zuletzt ${['','Erinnerung','Mahnung','Letzte Mahnung'][d.mahn.at(-1).s]} ${fdate(d.mahn.at(-1).d)}`:''}`,act:`<button class="btn sm" onclick="mahnModal('${d.id}')">⚠ Mahnen</button><button class="btn sec sm" onclick="zahlModal('${d.id}')">💶 Zahlung</button>`});
   else if(dd>=-7)H.push({prio:3,ic:'🟡',txt:`<b>${esc(d.nr)}</b> · ${esc(k.name||'')} · ${money(ps.open)} · wird ${dd===0?'heute':'am '+fdate(f)} fällig`,act:`<button class="btn sec sm" onclick="zahlModal('${d.id}')">💶 Zahlung</button>`})});
@@ -1311,7 +1343,7 @@ function demoStart(neu){const real=isDemo()?null:clone(S);if(real){save()}
  const keepSet=clone((real||S).settings),keepLogo=keepSet.logo;
  try{localStorage.setItem(MODE_KEY,'demo');localStorage.removeItem(DEMO_KEY)}catch(e){}
  S=defaultState();migrate();Object.assign(S.settings,keepSet,{logo:keepLogo,progressivo:0,hinweisAus:''});S.counters={};S.sich.last=today();demoDaten();save();W=null;closeModal();VIEW='home';render();toast('Demo-Modus gestartet – Beispieldaten geladen')}
-function demoEnde(){try{localStorage.removeItem(MODE_KEY);localStorage.removeItem(DEMO_KEY)}catch(e){}S=null;load();W=null;closeModal();VIEW='home';render();toast('Zurück bei deinen echten Daten')}
+async function demoEnde(){try{localStorage.removeItem(MODE_KEY);localStorage.removeItem(DEMO_KEY)}catch(e){}S=null;load();if(DS.an){try{S=await dsLesen(DS.pfad);migrate()}catch(e){uiAlert('Datei konnte nicht gelesen werden: '+e)}}W=null;closeModal();VIEW='home';render();toast('Zurück bei deinen echten Daten')}
 function demoDaten(){const cm=closeModal,ui=uiAlert;const quiet=()=>{};
  S.kunden.push({id:'d3',name:'Hausverwaltung Alpin',strasse:'Laubengasse 12',plz:'39012',ort:'Meran',prov:'BZ',land:'IT',piva:'02345678901',cf:'02345678901',sdi:'M5UXCR1',pec:'',tel:'0473 123456',email:'info@hv-alpin.it',lang:'de',quelle:'Demo',
   kontakte:[{id:'dk1',name:'Herr Gamper',rolle:'Technik',tel:'',email:'gamper@hv-alpin.it',rech:false},{id:'dk2',name:'Frau Kofler',rolle:'Buchhaltung',tel:'',email:'buchhaltung@hv-alpin.it',rech:true}],
@@ -1429,7 +1461,7 @@ function hSetupData(){return{v:1,firma:S.settings.marke||S.settings.firma,person
  proj:projects().filter(P=>P.base.typ!=='RE'&&(P.base.typ==='AB'||P.base.status==='angenommen'||P.base.status==='offen')).map(P=>({r:P.root,n:P.base.betreff||P.base.nr,k:(kById(P.base.kundeId)||{}).name||''})).slice(0,60),t:today()}}
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),b64d=s_=>JSON.parse(decodeURIComponent(escape(atob(s_))));
 function handyStart(){document.body.classList.add('hmode');hLoad();const h=location.hash;if(h.startsWith('#h=')){try{H.setup=b64d(h.slice(3));hSave();history.replaceState(null,'','#handy')}catch(e){alert('Einrichtungs-Link ungültig')}}
- {let desk=null;try{desk=localStorage.getItem(LS_KEY)}catch(e){}if(desk&&!h.startsWith('#h=')&&!isDemo()){H.setup=hSetupData();hSave()}else if(!H.setup&&isDemo()){H.setup=hSetupData();hSave()}}if(!H.p&&H.setup&&H.setup.personen[0])H.p=H.setup.personen[0].id;hRender()}
+ {let desk=DS.an?'1':null;try{desk=desk||localStorage.getItem(LS_KEY)}catch(e){}if(desk&&!h.startsWith('#h=')&&!isDemo()){H.setup=hSetupData();hSave()}else if(!H.setup&&isDemo()){H.setup=hSetupData();hSave()}}if(!H.p&&H.setup&&H.setup.personen[0])H.p=H.setup.personen[0].id;hRender()}
 function hRender(){const el=$('#handy'),st=H.setup;if(!st){el.innerHTML=`<header><b>⏱ Stunden</b></header><div class="hb"><p>Diese Seite ist noch nicht eingerichtet. Öffne im Büro <b>⏱ Stunden → 📱 Handy</b> und scanne den QR-Code.</p></div>`;return}
  const per=st.personen.find(x=>x.id===H.p)||st.personen[0]||{n:'?'},pend=H.z.length+H.b.length,td=today();
  const pr=r=>(st.proj.find(x=>x.r===r)||{n:'?'}).n;
@@ -1761,11 +1793,11 @@ async function kernSyncInner(manuell){
   try{await kHeute()}catch(e){}
   await kernSicherung();
   if(K.sichApp!==today()){await HTT.sicherung(K.pfad,'angebote',JSON.stringify(S));K.sichApp=today();S.sich.last=today()}
-  K.last=kNow();K.fehler='';await kStatus(true);localStorage.setItem(curKey(),JSON.stringify(S));
+  K.last=kNow();K.fehler='';await kStatus(true);if(dsAktiv())dsSchreiben();else localStorage.setItem(curKey(),JSON.stringify(S));
   if(neuLokal&&!manuell)toast(`🔗 Datenkern: ${neuLokal} Änderung${neuLokal>1?'en':''} aus anderen Apps übernommen`);
   if(manuell)toast(`🔗 Datenkern abgeglichen${neuLokal?` · ${neuLokal} übernommen`:''}${inKern?` · ${inKern} neu im Kern`:''}`);
   if(VIEW!=='neu'&&$('#modal').classList.contains('hidden'))render();return true}
- catch(e){K.fehler=String(e&&e.message||e);try{localStorage.setItem(curKey(),JSON.stringify(S))}catch(x){}if(manuell)uiAlert('Datenkern-Abgleich fehlgeschlagen:\n'+K.fehler);return false}
+ catch(e){K.fehler=String(e&&e.message||e);try{if(dsAktiv())dsSchreiben();else localStorage.setItem(curKey(),JSON.stringify(S))}catch(x){}if(manuell)uiAlert('Datenkern-Abgleich fehlgeschlagen:\n'+K.fehler);return false}
  finally{KSYNC=false}}
 function kMark(typ,id){if(typ==='personen')return;S.kern.neu=(S.kern.neu||[]).filter(x=>x.id!==id);S.kern.neu.push({typ,id})}
 const kIsNeu=id=>(S.kern&&S.kern.neu||[]).some(x=>x.id===id);
@@ -2175,7 +2207,7 @@ function anfBuchen(){const E=Object.entries(ANF.m).flatMap(([id,m])=>[['mag',pn(
  uiConfirm(`${E.length} Bestände zum ${fdate(ANF.d)} buchen? (zählt nicht als Ausgabe)`,()=>{E.forEach(x=>{const it=itemById(x.id);bewAdd({d:ANF.d,ort:x.o,item:x.id,menge:x.q,ek:it?it.ek:0,art:'anf',text:'Anfangsbestand'})});ANF=null;save();closeModal();toast(`${E.length} Anfangsbestände gebucht`);LTAB='mag';go('lager')})}
 
 /* ===================== Start ===================== */
-load();if(location.hash==='#handy'||location.hash.startsWith('#h='))handyStart();else{render();setTimeout(()=>startHints(false),400);if(window.__TAURI__)setInterval(auftragPruefen,4000);if(window.__TAURI__){setTimeout(()=>handyAuto(false),1500);setInterval(()=>handyAuto(false),600000);setTimeout(kernStart,800);setTimeout(updateCheck,4000)}}
+(async()=>{load();if(location.hash==='#handy'||location.hash.startsWith('#h=')){handyStart();return}if(window.__TAURI__){try{await dsStart()}catch(e){}}render();setTimeout(()=>startHints(false),400);if(window.__TAURI__)setInterval(auftragPruefen,4000);if(window.__TAURI__){setTimeout(()=>handyAuto(false),1500);setInterval(()=>handyAuto(false),600000);setTimeout(kernStart,800);setTimeout(updateCheck,4000)}})();
 window.addEventListener('hashchange',()=>{if(location.hash==='#handy'&&!document.body.classList.contains('hmode'))handyStart()});
 </script>
 </body>

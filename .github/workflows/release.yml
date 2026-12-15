@@ -4,10 +4,7 @@ name: Windows-Release bauen
 # wenn ein Versions-Tag wie v1.0.1 hochgeladen wird, oder manuell über "Actions" → "Run workflow".
 # Den Tag und das Release legt der Build selbst an (v + Version aus tauri.conf.json).
 on:
-  push:
-    branches: [main]
-    paths: ['src-tauri/tauri.conf.json']
-    tags: ['v*']
+  # Einzel-App wird nicht mehr gebaut – läuft als Modul in HTT Büro (Build nur noch von Hand)
   workflow_dispatch:
 
 permissions:

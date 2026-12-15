@@ -520,6 +520,7 @@ function hints(){const H=[],td=today();
  {const pw=S.waren.filter(w=>w.pruefen);if(pw.length)H.push({prio:3,ic:'📷',txt:`<b>${pw.length} Lieferschein${pw.length>1?'e':''} vom Handy</b> zu prüfen (${[...new Set(pw.map(w=>{const P=projects().find(x=>x.root===w.root);return P?(P.base.betreff||P.base.nr):'?'}))].map(esc).join(', ')})`,act:`<button class="btn sm" onclick="belegModal('${pw[0].root}','${pw[0].id}')">Jetzt prüfen</button>`})}
  if(kernAn())projects().forEach(P=>{const nr=pnrOf(P.root);if(!nr||(S.dicoIgn||{})[nr])return;if(!P.docs.some(d=>d.typ==='RE'&&(d.sub==='SR'||!d.sub)))return;if(!dicoPflicht(P)||dicoOf(P.root).some(x=>x.status==='abgeschlossen'))return;
   H.push({prio:4,ic:'📋',txt:`<b>Konformitätserklärung offen</b> · ${esc(nr)} · ${esc(P.base.betreff||'')} · ${esc((kById(P.base.kundeId)||{}).name||'')}${dicoOf(P.root).length?' · DiCo '+esc(dicoOf(P.root).map(x=>x.nr).join(', '))+' noch Entwurf':''}`,act:`<button class="btn sec sm" onclick="projView('${P.root}')">Projekt</button><button class="btn sec sm" onclick="S.dicoIgn=S.dicoIgn||{};S.dicoIgn['${nr}']=1;save();hintsRefresh()" title="z. B. wenn keine Erklärung nötig ist">nicht nötig</button>`})});
+ projects().forEach(P=>{if(projZu(P.root)||!bauVerrechnet(P.root))return;const R=bmRows(P.root).filter(r=>r.q>0);if(!R.length)return;H.push({prio:4,ic:'📦',txt:`<b>${esc(pnrOf(P.root)||P.base.nr)}</b> · ${esc(P.base.betreff||'')} · schon verrechnet – ${money(r2(R.reduce((s,r)=>s+r.wert,0)))} Material noch auf der Baustelle`,act:`<button class="btn sec sm" onclick="projView('${P.root}')">Projekt</button>`})});
  if(sichFaellig())H.push({prio:5,ic:'💾',txt:`<b>Datensicherung fällig</b> · letzte: ${S.sich.last?fdate(S.sich.last):'noch nie'}`,act:`<button class="btn sec sm" onclick="sichJetzt()">Jetzt sichern</button>`});
  return H.sort((a,b)=>a.prio-b.prio)}
 function anVerl(id){const d=S.docs.find(x=>x.id===id);d.gueltig=addDays(d.gueltig&&d.gueltig>today()?d.gueltig:today(),30);logAdd(d,'Gültigkeit verlängert','bis '+fdate(d.gueltig));save();toast(`${d.nr} gültig bis ${fdate(d.gueltig)}`);hintsRefresh()}
@@ -595,18 +596,94 @@ function vNK(m){const PS=projects().filter(P=>P.base.typ!=='RE'&&(P.base.typ==='
   <td class="r">${money(x.sm)}</td><td class="r ${x.im>x.sm?'warnc':''}">${x.im?money(x.im):'–'}</td><td class="r">${money(x.erl)}</td>
   <td class="r">${!P.docs.some(d=>d.typ==='RE'&&(!d.sub||d.sub==='SR'))?`<span class="badge">läuft</span><div class="mut">${x.soll?num(pct,'de',0)+' % der Stunden':''}</div>`:x.ih&&x.im?`<b style="color:${pr>=pl?'#16692e':'#b42318'}">${money(pr)}</b><div class="mut">geplant ${money(pl)}</div>`:`–<div class="mut">geplant ${money(pl)}</div>`}</td><td class="r"><button class="btn sm" onclick="nkView('${P.base.id}')">📊 Öffnen</button></td></tr>`}).join('')}</table>`:`<div style="padding:30px;text-align:center" class="mut">Keine laufenden Aufträge. Die Nachkalkulation gibt es für angenommene Angebote und Aufträge.</div>`}</div>
  <div class="info">Ist-Werte kommen automatisch aus ⏱ Stunden und den Wareneingängen; in „📊 Öffnen“ kannst du sie je Position übernehmen oder korrigieren. „Erlös je Stunde“ = (Erlös − Material) ÷ Stunden – wird nach der Schlussrechnung bewertet (grün = mindestens wie geplant); bis dahin „läuft“.</div>`}
-function vProjekte(m){const PS=projects().filter(P=>P.docs.some(docMatch));
+function vProjekte(m){const nZu=projects().filter(P=>projZu(P.root)).length;const PS=projects().filter(P=>P.docs.some(docMatch)&&(DFILTER!=='PR'||PZEIG||!projZu(P.root)));
  m.innerHTML=`<div class="row" style="margin-bottom:14px"><h2 style="margin:0">Dokumente</h2><span class="sp"></span><button class="btn sec" onclick="auswertung()" title="Angebots-Auswertung">📈</button><button class="btn" onclick="go('neu')">✨ Neues Angebot mit Assistent</button></div>
- <div class="tabs">${[['PR','📁 Projekte'],['','Alle'],['AN','Angebote'],['AB','Aufträge'],['LS','Lieferscheine'],['NK','📊 Nachkalkulation'],['RE','Rechnungen'],['OP','💶 Offene Posten']].map(([k,l])=>`<button class="${DFILTER===k?'on':''}" onclick="DFILTER='${k}';render()">${l}</button>`).join('')}</div>${searchBar()}
+ <div class="tabs">${[['PR','📁 Projekte'],['','Alle'],['AN','Angebote'],['AB','Aufträge'],['LS','Lieferscheine'],['NK','📊 Nachkalkulation'],['RE','Rechnungen'],['OP','💶 Offene Posten']].map(([k,l])=>`<button class="${DFILTER===k?'on':''}" onclick="DFILTER='${k}';render()">${l}</button>`).join('')}</div>${searchBar()}${DFILTER==='PR'&&nZu?`<label class="chk" style="margin:0 0 8px"><input type="checkbox" ${PZEIG?'checked':''} onchange="PZEIG=this.checked;render()"> abgeschlossene Projekte zeigen (${nZu})</label>`:''}
  <div class="card" style="padding:0">${PS.length?`<table><tr><th>Projekt</th><th>Dokumente</th><th class="r">Auftragswert brutto</th><th class="r">verrechnet</th><th class="r">bezahlt</th><th class="r">Stunden Ist / Soll</th><th></th></tr>
- ${PS.map(P=>{const k=kById(P.base.kundeId),st=projStats(P);return `<tr><td>${pnrOf(P.root)?`<span class="mut" style="font-size:11px">${esc(pnrOf(P.root))}</span><br>`:''}<b>${esc(P.base.betreff||'(ohne Betreff)')}</b><div class="mut">${esc(k?k.name:'–')}${P.base.baustelle?' · '+esc(P.base.baustelle):''}</div></td><td>${P.docs.map(d=>`<span class="badge b-${d.typ}" style="margin:1px">${esc(d.nr)}</span>`).join(' ')}</td>
+ ${PS.map(P=>{const k=kById(P.base.kundeId),st=projStats(P);return `<tr style="${projZu(P.root)?'opacity:.6':''}"><td>${pnrOf(P.root)?`<span class="mut" style="font-size:11px">${esc(pnrOf(P.root))}</span>${projZu(P.root)?' <span class="badge">🔒 abgeschlossen</span>':''}<br>`:''}<b>${esc(P.base.betreff||'(ohne Betreff)')}</b><div class="mut">${esc(k?k.name:'–')}${P.base.baustelle?' · '+esc(P.base.baustelle):''}</div></td><td>${P.docs.map(d=>`<span class="badge b-${d.typ}" style="margin:1px">${esc(d.nr)}</span>`).join(' ')}</td>
  <td class="r">${st.wert?money(st.wert):'–'}</td><td class="r">${money(st.verr)}${st.wert?`<div class="mut">${num(st.verr/st.wert*100,'de',0)} %</div>`:''}</td><td class="r">${money(st.paid)}${st.offen>0.005?`<div class="mut" style="color:#b42318">offen ${money(st.offen)}</div>`:''}</td><td class="r">${num(st.ist,'de',1)} / ${num(st.soll,'de',1)} h</td><td class="r"><button class="btn sm" onclick="projView('${P.root}')">Öffnen</button></td></tr>`}).join('')}</table>`:`<div style="padding:30px;text-align:center" class="mut">${S.docs.length?'Keine Projekte für diesen Filter.':'Noch keine Projekte.'}</div>`}</div>
  <div class="info">Ein Projekt fasst alle Dokumente eines Auftrags zusammen – vom Angebot über Akonto- und Schlussrechnung bis zur Nachkalkulation. Im Projekt erfasst du auch die Stunden (Stundenzettel).</div>`}
-let PV=null;
+/* ===================== Projekt als Zentrale: Kacheln, Checkliste, Apps öffnen, abschließen ===================== */
+const APPN={'dico-manager':'DiCo Manager','hydraulikschema':'Hydraulikschema','stromlaufplan':'Stromlaufplan','jahresbilanz':'Jahresbilanz','angebote':'Angebots-Assistent'};
+const projZu=root=>!!(S.projAbg||{})[root];
+function projPunkte(P){const root=P.root,docs=P.docs,an=docs.find(d=>d.typ==='AN'),ab=docs.find(d=>d.typ==='AB'),re=docs.filter(d=>d.typ==='RE'&&d.sub!=='GS'&&d.nr),fin=finalOf(root),C=(S.projCheck||{})[root]||{},st=projStats(P);
+ const mat=bmRows(root).filter(r=>r.q>0),matW=r2(mat.reduce((s,r)=>s+r.wert,0));
+ const L=[{k:'an',t:'Angebot angenommen',ok:!an||an.status==='angenommen'||!!ab||re.length>0},{k:'ab',t:'Auftragsbestätigung',ok:!!ab||!an||re.length>0},
+  {k:'mat',t:'Material ausgebucht',ok:!mat.length,info:mat.length?money(matW)+' liegen noch auf der Baustelle':''},
+  {k:'re',t:'Schlussrechnung',ok:!!fin||!!C.keineRE,info:C.keineRE?'wird nicht verrechnet':''}];
+ if(dicoPflicht(P))L.push({k:'dico',t:'Konformitätserklärung abgeschlossen',ok:dicoOf(root).some(x=>x.status==='abgeschlossen')||!!C.dicoNein||!!(S.dicoIgn||{})[pnrOf(root)],info:C.dicoNein?'nicht erforderlich':''});
+ L.push({k:'bez',t:'alles bezahlt',ok:re.length?st.offen<=0.005:!!C.keineRE,info:st.offen>0.005?'offen '+money(st.offen):''});
+ (C.eigene||[]).forEach((e,i)=>L.push({k:'e'+i,t:e.t,ok:!!e.done,eigen:i}));return L}
+function projCheckSet(root,f){S.projCheck=S.projCheck||{};const C=S.projCheck[root]=S.projCheck[root]||{};f(C);save();projView(root)}
+function projKachelnHTML(P){const root=P.root,docs=P.docs,an=docs.find(d=>d.typ==='AN'),ab=docs.find(d=>d.typ==='AB'),re=docs.filter(d=>d.typ==='RE'&&d.sub!=='GS'&&d.nr),fin=finalOf(root),D=dicoOf(root),H=hydOf(root);
+ const mat=bmRows(root).filter(r=>r.q>0),matW=r2(mat.reduce((s,r)=>s+r.wert,0)),ZU=(S.projAbg||{})[root];
+ const K=(ic,t,v,sub,ok,on)=>`<div class="card" style="margin:0;padding:9px 10px;cursor:${on?'pointer':'default'};border-color:${ok===true?'#a6e3bf':ok===false?'#f5c26b':'var(--line,#e3e6eb)'}" ${on?`onclick="${on}"`:''}><div class="mut" style="font-size:12px">${ic} ${t}</div><div style="font-weight:700;font-size:14px">${v}</div><div class="mut" style="font-size:11.5px">${sub||'&nbsp;'}</div></div>`;
+ const reTxt=fin?(fin.sub==='SR'?'Schlussrechnung':'Rechnung'):re.length?re.map(d=>SUBN[d.sub]||'RE').join(' + '):'–';
+ return `${ZU?`<div class="info" style="background:${ZU.offen&&ZU.offen.length?'#fff6e5':'#ecfdf3'};border-color:${ZU.offen&&ZU.offen.length?'#f5c26b':'#a6e3bf'}">🔒 <b>Projekt abgeschlossen</b> am ${fdate(ZU.d)}${ZU.offen&&ZU.offen.length?` · ⚠ mit offenen Punkten: ${esc(ZU.offen.join(', '))}`:''}${ZU.grund?` · Notiz: ${esc(ZU.grund)}`:''} <button class="btn sec sm" onclick="projWieder('${root}')">wieder öffnen</button></div>`:''}
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:10px">
+ ${K('📝','Angebot',an?esc(an.nr):'–',an?(an.status==='angenommen'||ab?'✓ angenommen':esc(an.status||'')):'',an?(an.status==='angenommen'||!!ab):null,an?`preview('${an.id}')`:'')}
+ ${K('✅','Auftrag',ab?esc(ab.nr):'–',ab?fdate(ab.datum):'',ab?true:null,ab?`preview('${ab.id}')`:'')}
+ ${K('📦','Material',mat.length?money(matW):'–',mat.length?(bauVerrechnet(root)?'⚠ noch auf der Baustelle':'auf der Baustelle'):'nichts auf der Baustelle',mat.length?(bauVerrechnet(root)?false:null):true,`document.getElementById('bmSec')&&document.getElementById('bmSec').scrollIntoView({behavior:'smooth'})`)}
+ ${K('💶','Rechnung',reTxt,re.length?(projStats(P).offen>0.005?'offen '+money(projStats(P).offen):'bezahlt'):'',fin?projStats(P).offen<=0.005:null,re.length?`preview('${(fin||re.at(-1)).id}')`:'')}
+ ${dicoPflicht(P)||D.length?K('📋','DiCo',D.length?esc(D.map(x=>x.nr||'Entwurf').join(', ')):'–',D.length?(D.some(x=>x.status==='abgeschlossen')?'✓ abgeschlossen':'in Arbeit'):'noch keine',D.some(x=>x.status==='abgeschlossen')?true:dicoPflicht(P)?false:null,`appOeffnen('dico-manager','${root}')`):''}
+ ${K('💧','Schema',H?'Rev '+(H.rev||0):'–',H?fdate(H.revDatum||H.datum):'kein Schema',H?true:null,`appOeffnen('hydraulikschema','${root}')`)}
+ </div>
+ <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="btn sm" onclick="closeModal();weStart('${root}')">🧾 Wareneingang</button><button class="btn sec sm" onclick="appOeffnen('dico-manager','${root}')">📋 DiCo öffnen</button><button class="btn sec sm" onclick="appOeffnen('hydraulikschema','${root}')">💧 Hydraulikschema öffnen</button><button class="btn sec sm" onclick="appOeffnen('stromlaufplan','${root}')">⚡ Stromlaufplan öffnen</button><button class="btn sec sm" onclick="projOrdner('${root}')">📂 Ordner</button></div>
+ ${projCheckHTML(P)}`}
+function projCheckHTML(P){const L=projPunkte(P),root=P.root,n=L.filter(x=>!x.ok).length;
+ return `<div class="card" style="margin:0 0 12px"><div class="row"><h3 style="margin:0">Checkliste</h3><span class="mut" style="margin-left:8px">${n?n+' offen':'alles erledigt ✓'}</span><span class="sp"></span>${projZu(root)?'':`<button class="btn sm" onclick="projAbschliessen('${root}')">🔒 Projekt abschließen …</button>`}</div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:2px 16px;margin-top:6px">${L.map(x=>`<label class="chk" style="margin:2px 0;${x.ok?'':'font-weight:600'}"><input type="checkbox" ${x.ok?'checked':''} ${x.eigen===undefined?'disabled':`onchange="projCheckSet('${root}',C=>C.eigene[${x.eigen}].done=this.checked)"`}> ${esc(x.t)}${x.info?` <span class="mut" style="font-weight:400">· ${esc(x.info)}</span>`:''}${x.eigen!==undefined?` <a href="#" class="mut" title="entfernen" onclick="projCheckSet('${root}',C=>C.eigene.splice(${x.eigen},1));return false">✕</a>`:''}</label>`).join('')}</div>
+ <div class="row" style="margin-top:6px"><input id="pcNeu" placeholder="eigener Punkt, z. B. Abnahme mit Bauherr" style="flex:1"><button class="btn sec sm" onclick="const v=$('#pcNeu').value.trim();if(v)projCheckSet('${root}',C=>(C.eigene=C.eigene||[]).push({t:v,done:false}))">+ Punkt</button></div></div>`}
+function projAbschliessen(root){const P=projects().find(x=>x.root===root);if(!P)return;const L=projPunkte(P).filter(x=>!x.ok),C=(S.projCheck||{})[root]||{};
+ const hilfe=x=>x.k==='mat'?`<button class="btn sec sm" onclick="ausbModal('${root}',null,()=>projAbschliessen('${root}'))">zurückbuchen / ausbuchen …</button>`
+  :x.k==='dico'?`<button class="btn sec sm" onclick="appOeffnen('dico-manager','${root}')">DiCo öffnen</button> <label class="chk" style="display:inline-flex;margin:0"><input type="checkbox" onchange="projCheckSet('${root}',C=>C.dicoNein=this.checked);projAbschliessen('${root}')"> für dieses Projekt nicht erforderlich</label>`
+  :x.k==='re'?`<button class="btn sec sm" onclick="reModal('${P.base.id}')">Rechnung erstellen …</button> <label class="chk" style="display:inline-flex;margin:0"><input type="checkbox" onchange="projCheckSet('${root}',C=>C.keineRE=this.checked);projAbschliessen('${root}')"> wird nicht verrechnet (Garantie/Kulanz)</label>`
+  :x.k==='bez'?'<span class="mut">bleibt in den offenen Posten und in der Mahnliste</span>':'';
+ openModal('🔒 Projekt '+(pnrOf(root)||'')+' abschließen',L.length?`<p style="margin-top:0">Noch offen:</p><table>${L.map(x=>`<tr><td style="width:40%"><b>${esc(x.t)}</b>${x.info?`<div class="mut">${esc(x.info)}</div>`:''}</td><td>${hilfe(x)}</td></tr>`).join('')}</table>
+  <div class="field" style="margin-top:10px"><label>Grund / Notiz (Pflicht, wenn noch etwas offen ist)</label><input id="paG" oninput="$('#paOk').disabled=!(this.value.trim()&&$('#paT').checked)"></div>
+  <label class="chk"><input type="checkbox" id="paT" onchange="$('#paOk').disabled=!($('#paG').value.trim()&&this.checked)"> Mir ist bewusst, dass noch etwas offen ist – trotzdem abschließen</label>`
+  :`<p style="margin-top:0">✓ Alles erledigt. Das Projekt wird als abgeschlossen markiert und verschwindet aus den aktiven Listen und aus der Baustellen-Auswahl. Wieder öffnen ist jederzeit möglich.</p><div class="field"><label>Notiz (optional)</label><input id="paG"></div>`,
+  `<button class="btn sec sm" onclick="projView('${root}')">Abbrechen</button><button class="btn sm" id="paOk" ${L.length?'disabled':''} onclick="projZuSave('${root}')">${L.length?'Trotzdem abschließen':'Abschließen'}</button>`,true)}
+function projZuSave(root){const P=projects().find(x=>x.root===root);const L=projPunkte(P).filter(x=>!x.ok).map(x=>x.t);S.projAbg=S.projAbg||{};S.projAbg[root]={d:today(),offen:L,grund:($('#paG')&&$('#paG').value.trim())||''};
+ logAdd(P.base,'Projekt abgeschlossen',(L.length?'mit offenen Punkten: '+L.join(', '):'alles erledigt')+(S.projAbg[root].grund?' · '+S.projAbg[root].grund:''));save();kernBald();toast('Projekt abgeschlossen');projView(root)}
+function projWieder(root){uiConfirm('Projekt wieder öffnen?',()=>{const P=projects().find(x=>x.root===root);delete S.projAbg[root];if(P)logAdd(P.base,'Projekt wieder geöffnet','');save();kernBald();projView(root)})}
+/* Andere App direkt beim Projekt öffnen: Auftrag in HTT-Daten\_auftrag, die App holt ihn ab (läuft sie nicht, wird sie gestartet) */
+async function appAuftrag(app,ziel){const pf=S.kern.pfad,id=uid();await inv('make_dir',{path:pjoin(pf,'_auftrag')}).catch(()=>{});
+ await inv('write_text',{path:pjoin(pf,'_auftrag',app+'.json'),data:JSON.stringify({id,...ziel,zeit:Date.now(),von:'angebote'})});
+ let lebt=0;try{lebt=(JSON.parse(await inv('read_text',{path:pjoin(pf,'_status',app+'.json')}))||{}).lebt||0}catch(e){}
+ if(Date.now()-lebt<75000)return 'läuft';const c=await HTT.cfg(),exe=c&&c.apps&&c.apps[app];if(exe){try{await inv('open_path',{path:exe});return 'gestartet'}catch(e){}}return ''}
+async function appOeffnen(app,root){if(!kernAn()){uiAlert('Dafür muss der Datenkern verbunden sein (Einstellungen → Datenkern).');return}const pn=pnrOf(root);if(!pn){uiAlert('Das Projekt bekommt seine Nummer beim nächsten Abgleich – bitte gleich noch einmal versuchen.');kernBald();return}
+ try{const r=await appAuftrag(app,{ziel:'projekt',projekt:pn});if(r==='läuft')toast(APPN[app]+' zeigt gleich '+pn);else if(r==='gestartet')toast(APPN[app]+' wird gestartet und öffnet '+pn);else uiAlert(`Bitte ${APPN[app]} starten – es öffnet sich dann direkt beim Projekt ${pn}.\n\nTipp: Ist die App in der App-Zentrale installiert bzw. verknüpft, startet sie künftig von selbst.`)}catch(e){uiAlert('Konnte '+APPN[app]+' nicht ansprechen:\n'+(e.message||e))}}
+/* Aufträge an den Angebots-Assistenten (aus der App-Zentrale „Heute“) abholen + Lebenszeichen */
+let AUFTR_LETZT=localStorage.getItem('ang-auftrag')||'';
+let LEBT=0;async function auftragPruefen(){if(!kernAn()||isDemo())return;const pf=S.kern.pfad;if(Date.now()-LEBT>25000){LEBT=Date.now();try{await HTT.status(pf,{app:'angebote',lebt:LEBT})}catch(e){}}
+ try{const p=pjoin(pf,'_auftrag','angebote.json');if(!(await inv('path_exists',{path:p})))return;const a=JSON.parse(await inv('read_text',{path:p}));if(!a||!a.id||a.id===AUFTR_LETZT||Date.now()-(a.zeit||0)>600000)return;AUFTR_LETZT=a.id;localStorage.setItem('ang-auftrag',a.id);auftragAusfuehren(a)}catch(e){}}
+function auftragAusfuehren(a){const z=a.ziel||'';closeModal();
+ if(z==='projekt'){const P=projects().find(P=>pnrOf(P.root)===a.projekt);if(P){go('docs');projView(P.root)}else toast('Projekt '+a.projekt+' nicht gefunden');return}
+ if(z==='liste'){DFILTER=a.filter||'';go('docs');return}if(z==='lager'){LTAB=a.ort||'mag';go('lager');return}go('start')}
+/* Punkte für die Seite „Heute“ der App-Zentrale */
+function heuteDaten(){const td=today(),O=[],add=(f,t,ziel,n)=>O.push({farbe:f,text:t,ziel:{app:'angebote',...ziel},n:n||1});
+ const ue=S.docs.filter(d=>d.typ==='RE'&&d.sub!=='GS'&&d.nr).map(d=>({d,ps:payState(d)})).filter(x=>x.ps.open>0.005&&daysBetween(faelligOf(x.d),td)>0);
+ if(ue.length)add('rot',`${ue.length} Rechnung${ue.length>1?'en':''} überfällig (${money(r2(ue.reduce((s,x)=>s+x.ps.open,0)))})`,{ziel:'liste',filter:'OP'},ue.length);
+ const an=S.docs.filter(d=>d.typ==='AN'&&d.status==='offen'&&d.datum&&daysBetween(d.datum,td)>14);if(an.length)add('orange',`${an.length} Angebot${an.length>1?'e':''} seit über 14 Tagen ohne Antwort`,{ziel:'liste',filter:'AN'},an.length);
+ const wa=S.wart.filter(w=>w.aktiv&&daysBetween(td,w.next)<=0);if(wa.length)add('orange','Wartung fällig: '+wa.slice(0,4).map(w=>(kById(w.kundeId)||{}).name||wName(w)).join(', ')+(wa.length>4?' …':''),{ziel:'start'},wa.length);
+ projects().forEach(P=>{const nr=pnrOf(P.root);if(!nr||projZu(P.root))return;
+  if(kernAn()&&finalOf(P.root)&&dicoPflicht(P)&&!dicoOf(P.root).some(x=>x.status==='abgeschlossen')&&!(S.dicoIgn||{})[nr]&&!((S.projCheck||{})[P.root]||{}).dicoNein)add('orange',`${nr} schlussgerechnet – DiCo noch offen`,{ziel:'projekt',projekt:nr});
+  if(bauVerrechnet(P.root)&&bmRows(P.root).some(r=>r.q>0))add('gelb',`${nr} verrechnet – Material liegt noch auf der Baustelle`,{ziel:'projekt',projekt:nr})});
+ const pw=S.waren.filter(w=>w.pruefen);if(pw.length)add('gelb',`${pw.length} Lieferschein${pw.length>1?'e':''} vom Handy zu prüfen`,{ziel:'start'},pw.length);
+ let zb=0;S.docs.forEach(d=>(d.zahl||[]).forEach(z=>{if(z.bank&&daysBetween(z.d,td)<=7)zb++}));if(zb)add('gruen',`${zb} Zahlung${zb>1?'en':''} aus dem Kontoauszug gebucht (7 Tage)`,{ziel:'liste',filter:'OP'},zb);
+ const y=td.slice(0,4),bis=daysBetween(td,y+'-12-31');if(td.slice(5,7)==='12'&&!(S.inventuren||[]).some(i=>i.d===y+'-12-31'))add('info',`Inventur-Stichtag 31.12. in ${bis} Tag${bis===1?'':'en'}`,{ziel:'lager',ort:'mag'});
+ if(sichFaellig())add('gelb','Datensicherung im Angebots-Assistenten fällig',{ziel:'start'});
+ return O}
+async function kHeute(){const O=heuteDaten(),h=JSON.stringify(O);if(h===S.kern.hHeute)return;const pf=S.kern.pfad;try{const alt=JSON.parse(await inv('read_text',{path:pjoin(pf,'_heute','angebote.json')}));if(JSON.stringify(alt.punkte)===h){S.kern.hHeute=h;return}}catch(e){}await inv('make_dir',{path:pjoin(pf,'_heute')}).catch(()=>{});
+ await inv('write_text',{path:pjoin(pf,'_heute','angebote.json'),data:JSON.stringify({app:'angebote',stand:new Date().toISOString(),punkte:O},null,1)});S.kern.hHeute=h}
+
+let PV=null,PZEIG=false;
 function projView(root){PV=root;const P=projects().find(x=>x.root===root);if(!P){closeModal();render();return}const k=kById(P.base.kundeId),st=projStats(P),ZT=S.zeiten.filter(z=>z.root===root).sort((a,b)=>b.d.localeCompare(a.d));
  const posL=P.base.pos.filter(inSum);const kpi=(l,v,sub)=>`<div class="card" style="margin:0;padding:10px 12px"><div class="mut">${l}</div><div style="font-size:17px;font-weight:700">${v}</div><div class="mut">${sub||''}</div></div>`;
  const byL={};ZT.forEach(z=>byL[z.l]=(byL[z.l]||0)+z.h);
  openModal((pnrOf(root)?pnrOf(root)+' · ':'')+'Projekt: '+(P.base.betreff||P.base.nr),`<div class="mut" style="margin:-4px 0 10px">${esc(k?k.name:'')}${P.base.baustelle?' · Baustelle: '+esc(P.base.baustelle):''}</div>
+ ${projKachelnHTML(P)}
  <div class="grid4" style="margin-bottom:12px">${kpi('Auftragswert brutto',st.wert?money(st.wert):'–')}${kpi('verrechnet',money(st.verr),st.wert?num(st.verr/st.wert*100,'de',0)+' % des Auftrags':'')}${kpi('bezahlt',money(st.paid),st.offen>0.005?'offen '+money(st.offen):'alles bezahlt')}${kpi('Material Einkauf netto',money(st.mat),'aus Wareneingängen')}${kpi('Stunden Ist / Soll',`${num(st.ist,'de',1)} / ${num(st.soll,'de',1)} h`,st.soll?(st.ist>st.soll?'⚠ ':'')+num(st.ist/st.soll*100,'de',0)+' % verbraucht':'')}</div>
  <h3>Dokumente</h3><table><tr><th>Nummer</th><th>Art</th><th>Datum</th><th class="r">Betrag</th><th>Status</th><th></th></tr>${P.docs.map(d=>`<tr><td><b>${esc(d.nr)}</b></td><td><span class="badge b-${d.typ}">${d.sub?SUBN[d.sub]:TYPN[d.typ]}</span></td><td>${fdate(d.datum)}</td><td class="r">${d.typ==='LS'?'–':money(totals(d).brutto)}</td><td>${d.typ==='RE'?(()=>{const ps=payState(d);return `<a href="#" onclick="zahlModal('${d.id}');return false"><span class="badge" style="color:${PSC[ps.st]}">${ps.st}</span></a>`})():esc(d.status||'')}</td>
  <td class="r"><button class="btn sec sm" onclick="preview('${d.id}')">👁</button> <button class="btn sec sm" onclick="logView('${d.id}')" title="Verlauf">📜</button> <button class="btn sec sm" onclick="closeModal();editDoc('${d.id}')">✏️</button></td></tr>`).join('')}</table>
@@ -1672,6 +1749,7 @@ async function kernSyncInner(manuell){
     dokumente:P.docs.filter(d=>d.nr).map(d=>({typ:d.typ+(d.sub?'-'+d.sub:''),nr:d.nr,datum:d.datum,brutto:r2(totals(d).brutto)})),
     positionen:b.pos.filter(inSum).map(p=>({ref:p.ref||'',n:posName(p,'de'),menge:p.menge,e:(posSrc(p)||{}).e||p.e||'',g:(posSrc(p)||{}).g||''}))};
    {const pa=projArtikel(P);o.artikelPlan=pa.plan;o.artikelBaustelle=pa.bau}
+   if(projZu(P.root))o.abgeschlossen=S.projAbg[P.root].d;
    const h=JSON.stringify(o);if(HP[id]===h&&pById[id]&&!pById[id].geloescht)return;
    const c=pById[id];if(c){Object.assign(c,o,{geloescht:false,geaendert:kNow(),von:'angebote'})}else{const n={id,...o,geaendert:kNow(),von:'angebote'};pc.push(n);pById[id]=n}HP[id]=h;pd=true});
   {const dm={};pc.forEach(c=>{if(!c.geloescht&&(c.dico||[]).length)dm[c.id]=c.dico});if(JSON.stringify(dm)!==JSON.stringify(K.dico||{})){K.dico=dm;neuLokal++}}
@@ -1680,6 +1758,7 @@ async function kernSyncInner(manuell){
   if(pd){pf.eintraege=pc;pf.geaendert=kNow();await kWrite('projekte.json',pf)}
   try{neuLokal+=await kZahlungenEin()}catch(e){kProt('zahlung','Zahlungs-Rückmeldungen nicht lesbar: '+(e.message||e))}
   await kFinanzen();
+  try{await kHeute()}catch(e){}
   await kernSicherung();
   if(K.sichApp!==today()){await HTT.sicherung(K.pfad,'angebote',JSON.stringify(S));K.sichApp=today();S.sich.last=today()}
   K.last=kNow();K.fehler='';await kStatus(true);localStorage.setItem(curKey(),JSON.stringify(S));
@@ -1786,7 +1865,7 @@ function bestand(bis){const M={};(S.bew||[]).forEach(b=>{if(bis&&b.d>bis)return;
 function lgRows(ort,bis){const M=bestand(bis),R=[];Object.entries(M).forEach(([k,q])=>{const i=k.indexOf('|'),o=k.slice(0,i),it=k.slice(i+1);if(Math.abs(q)<1e-9)return;
  if(ort==='b'?!o.startsWith('b:'):o!==ort)return;const I=lgItem(it),ek=ekLast(it,bis);R.push({ort:o,item:it,n:I.n,e:I.e,q,ek,wert:q>0?r2(q*ek):0})});return R.sort((a,b)=>a.ort.localeCompare(b.ort)||a.n.localeCompare(b.n))}
 function bewAdd(o){S.bew=S.bew||[];S.bew.push({id:uid(),d:o.d||today(),ort:o.ort,item:o.item,menge:r2(o.menge),ek:o.ek||0,art:o.art,text:o.text||'',ref:o.ref||''})}
-const lgOrte=()=>[['mag','Magazin'],['fz','Fahrzeug'],...projects().filter(P=>P.base.status!=='abgelehnt').slice(0,80).map(P=>['b:'+P.root,'Baustelle '+(pnrOf(P.root)||P.base.nr||'')+' · '+(P.base.betreff||'')])];
+const lgOrte=()=>[['mag','Magazin'],['fz','Fahrzeug'],...projects().filter(P=>P.base.status!=='abgelehnt'&&(!projZu(P.root)||bmRows(P.root).length)).slice(0,80).map(P=>['b:'+P.root,'Baustelle '+(pnrOf(P.root)||P.base.nr||'')+' · '+(P.base.betreff||'')])];
 const ortSel=(id,val,ohne)=>`<select id="${id}">${lgOrte().filter(([o])=>o!==ohne).map(([o,n])=>`<option value="${esc(o)}" ${o===val?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
 const artList=()=>`<datalist id="lgArt">${S.items.map(i=>`<option value="${esc(i.n.de)}">`).join('')}${Object.values(S.lagerFrei||{}).map(f=>`<option value="${esc(f.n)}">`).join('')}</datalist>`;
 
@@ -1856,7 +1935,7 @@ function lsAbSave(){const d=S.docs.find(x=>x.id===LSM.id);let n=0;LSM.L.filter(x
 /* ===================== Material auf der Baustelle (zwischengebucht bis zur Rechnung) ===================== */
 function bmRows(root){return lgRows('b').filter(r=>r.ort==='b:'+root)}
 function bauMatHTML(P){const R=bmRows(P.root);if(!R.length&&!(S.bew||[]).some(b=>b.ort==='b:'+P.root))return '';const root=P.root,w=R.reduce((s,r)=>s+r.wert,0);
- return `<div class="card" style="margin:0 0 12px"><div class="row"><h3 style="margin:0">📦 Material auf der Baustelle</h3><span class="sp"></span><span class="mut">Wert (EK): <b>${money(w)}</b></span></div>
+ return `<div class="card" id="bmSec" style="margin:0 0 12px"><div class="row"><h3 style="margin:0">📦 Material auf der Baustelle</h3><span class="sp"></span><span class="mut">Wert (EK): <b>${money(w)}</b></span></div>
  ${R.length?`<table style="margin-top:8px"><tr><th>Artikel</th><th class="r">Menge</th><th class="r">EK</th><th class="r">Wert</th><th></th></tr>${R.map(r=>`<tr><td>${esc(r.n)}</td><td class="r" style="${r.q<0?'color:#b42318;font-weight:600':''}">${num(r.q,'de',2)} ${esc(r.e)}</td><td class="r">${money(r.ek)}</td><td class="r">${money(r.wert)}</td>
   <td class="r" style="white-space:nowrap"><button class="btn sec sm" title="Menge korrigieren" onclick="bmKor('${root}','${esc(r.item)}')">✏️</button> <button class="btn sec sm" title="zurück ins Magazin / Fahrzeug" onclick="bmZur('${root}','${esc(r.item)}')">↩</button> <button class="btn sec sm" title="verbraucht – ausbuchen" onclick="bmAb('${root}','${esc(r.item)}')">✕</button></td></tr>`).join('')}</table>`:'<p class="mut" style="margin:8px 0 0">Auf dieser Baustelle liegt nichts mehr.</p>'}
  <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="btn sec sm" onclick="bmHolen('${root}')">+ vom Fahrzeug / Magazin holen</button><button class="btn sec sm" onclick="closeModal();weStart('${root}')">🧾 Wareneingang</button>${R.some(r=>r.q>0)?`<button class="btn sec sm" onclick="ausbModal('${root}',null)">📦 Ausbuchen …</button>`:''}<span class="sp"></span><button class="btn sec sm" onclick="bmVerlauf('${root}')">📜 Verlauf</button></div></div>`}
@@ -2096,7 +2175,7 @@ function anfBuchen(){const E=Object.entries(ANF.m).flatMap(([id,m])=>[['mag',pn(
  uiConfirm(`${E.length} Bestände zum ${fdate(ANF.d)} buchen? (zählt nicht als Ausgabe)`,()=>{E.forEach(x=>{const it=itemById(x.id);bewAdd({d:ANF.d,ort:x.o,item:x.id,menge:x.q,ek:it?it.ek:0,art:'anf',text:'Anfangsbestand'})});ANF=null;save();closeModal();toast(`${E.length} Anfangsbestände gebucht`);LTAB='mag';go('lager')})}
 
 /* ===================== Start ===================== */
-load();if(location.hash==='#handy'||location.hash.startsWith('#h='))handyStart();else{render();setTimeout(()=>startHints(false),400);if(window.__TAURI__){setTimeout(()=>handyAuto(false),1500);setInterval(()=>handyAuto(false),600000);setTimeout(kernStart,800);setTimeout(updateCheck,4000)}}
+load();if(location.hash==='#handy'||location.hash.startsWith('#h='))handyStart();else{render();setTimeout(()=>startHints(false),400);if(window.__TAURI__)setInterval(auftragPruefen,4000);if(window.__TAURI__){setTimeout(()=>handyAuto(false),1500);setInterval(()=>handyAuto(false),600000);setTimeout(kernStart,800);setTimeout(updateCheck,4000)}}
 window.addEventListener('hashchange',()=>{if(location.hash==='#handy'&&!document.body.classList.contains('hmode'))handyStart()});
 </script>
 </body>

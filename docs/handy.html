@@ -95,6 +95,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;background:#fafbfc}
 .doc .ft{margin-top:auto;padding-top:10mm;}
 .doc .ft .ftt{border-top:1px solid #ccc;padding-top:4px;font-size:8pt;color:#555;text-align:center}
 #printArea{display:none}
+.mpit{display:flex;gap:10px;align-items:center;border:1px solid var(--line,#dde2ea);border-radius:8px;padding:7px 10px;margin-top:6px;background:#fff}.mpit .mph{cursor:grab;color:#aab}.mpaus{opacity:.55}.mpzieh{opacity:.4}
 #handy{display:none;max-width:480px;margin:0 auto;min-height:100vh;background:#f4f6f9;font-size:16px}
 body.hmode #app{display:none}body.hmode #handy{display:block}
 #handy header{background:#17212f;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}#handy header b{font-size:18px}
@@ -909,7 +910,7 @@ function auftragAusfuehren(a){const z=a.ziel||'';
  if(z==='steuerberater'){zeige('dokumente');if(a.jahr)STB_Z='J'+a.jahr;setTimeout(()=>stbModal(),60);return}
  if(z==='nachfassen'){const d=S.docs.find(x=>x.typ==='AN'&&x.nr===a.nr);zeige('dokumente',{filter:'AN'});if(d)setTimeout(()=>mailNachfassen(d.id),60);return}
  return zeige(z,a)}
-function bueroHaupt(){zeige('angebote')}
+
 /* Punkte für die Seite „Heute“ HTT Büro */
 /* „Nächste Schritte in Projekten“ für HTT Büro – je laufendem Projekt eine Zeile mit dem passenden Knopf */
 function heuteProjekte(){const td=today(),R=[];projects().forEach(P=>{const nr=pnrOf(P.root);if(!nr)return;const s=projStand(P);if(s.k==='zu'||s.k==='fertig'||!s.A.n)return;const k=kById(P.base.kundeId)||{};
@@ -1016,7 +1017,7 @@ function projView(root){PV=root;const P=projects().find(x=>x.root===root);if(!P)
  else body=`${projKachelnHTML(P)}
  <div class="grid4" style="margin-bottom:12px">${kpi('Auftragswert brutto',st.wert?money(st.wert):'–')}${kpi('verrechnet',money(st.verr),st.wert?num(st.verr/st.wert*100,'de',0)+' % des Auftrags':'')}${kpi('bezahlt',money(st.paid),st.offen>0.005?'offen '+money(st.offen):'alles bezahlt')}${kpi('Material Einkauf netto',money(st.mat),'aus Wareneingängen')}${kpi('Stunden Ist / Soll',`${num(st.ist,'de',1)} / ${num(st.soll,'de',1)} h`,st.soll?(st.ist>st.soll?'⚠ ':'')+num(st.ist/st.soll*100,'de',0)+' % verbraucht':'')}</div>
  <h3 style="margin-top:18px">🔧 Wartung</h3>${S.wart.some(w=>w.root===root)?`<table>${wartRows(S.wart.filter(w=>w.root===root),'proj')}</table>`:'<div class="mut">kein Wartungsplan</div>'}<button class="btn sec sm" style="margin-top:6px" onclick="wartNeu('${P.base.kundeId}','${root}')">+ Wartungsplan</button>`;
- const html=`<div class="pkopf"><button class="btn sec sm" onclick="zeige('projekte')" title="zur Projektliste">← Projekte</button><h2 style="margin:0">${esc(titel)}</h2><span class="badge pstat">${esc(status)}</span><span style="flex:1"></span>${neu}${A.an&&!A.ABG&&A.n&&A.n.t==='Auftrag erstellen'?`${A.an.nr&&daysBetween(A.an.datum,today())>14?`<button class="btn sec sm" onclick="mailNachfassen('${A.an.id}')" title="Freundliche Rückfrage beim Kunden">✉ Nachfassen</button>`:''}<button class="btn sec sm" onclick="projAblehnen('${root}')" title="Der Kunde hat abgesagt">✗ Angebot abgelehnt</button>${A.an.status!=='angenommen'?`<button class="btn sec sm" onclick="projAnnehmen('${root}')" title="Der Kunde hat zugesagt">✓ Angebot angenommen</button>`:''}`:''}${A.n?`<button class="btn sm" id="pNext" onclick="${A.n.on}">Nächster Schritt: ${esc(A.n.t)}</button>`:''}</div>
+ const html=`<div class="pkopf"><button class="btn sec sm" onclick="zeige('projekte')" title="zur Projektliste">← Projekte</button><h2 style="margin:0">${esc(titel)}</h2><span class="badge pstat">${esc(status)}</span><span style="flex:1"></span>${neu}${A.an&&!A.ABG&&A.n&&A.n.t==='Auftrag erstellen'?`${A.an.nr&&daysBetween(A.an.datum,today())>14?`<button class="btn sec sm" onclick="mailNachfassen('${A.an.id}')" title="Freundliche Rückfrage beim Kunden">✉ Nachfassen</button>`:''}<button class="btn sec sm" onclick="projAblehnen('${root}')" title="Der Kunde hat abgesagt">✗ Angebot abgelehnt</button>${A.an.status!=='angenommen'?`<button class="btn sec sm" onclick="projAnnehmen('${root}')" title="Der Kunde hat zugesagt">✓ Angebot angenommen</button>`:''}`:''}${pnrOf(root)?`<button class="btn sec sm" onclick="mappeOpen('${root}')" title="Alle Unterlagen als eine PDF">📚 Projekt-Mappe</button>`:''}${A.n?`<button class="btn sm" id="pNext" onclick="${A.n.on}">Nächster Schritt: ${esc(A.n.t)}</button>`:''}</div>
  ${A.ABG?`<div class="row" style="margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fef3f2;border:1px solid #fecdca;color:#912018;font-size:13px"><span>✗ Angebot ${esc(A.an.nr||'')} abgelehnt${A.an.statusDatum?' am '+fdate(A.an.statusDatum):''}${A.an.grund?' · Grund: '+esc(A.an.grund):''}${A.an.grundNotiz?' – '+esc(A.an.grundNotiz):''}</span><span style="flex:1"></span>${A.an.grund?'':`<button class="btn sec sm" onclick="grundModal('${A.an.id}')">Grund eintragen</button>`}<button class="btn sec sm" onclick="projWiederOffen('${root}')">↺ wieder offen</button></div>`:''}
  <div class="mut" style="margin:4px 0 0">${k?`<a href="#" onclick="kundeView('${k.id}');return false">${esc(k.name)}</a>`:''}${P.base.baustelle?' · Baustelle: '+esc(P.base.baustelle):''}${dicoPlanZeile(P,root)}</div>
  ${ablauf}<div class="ptabs">${tabs.map(([t,l])=>`<button class="${tab===t?'on':''}" data-ptab="${t}" onclick="projTab('${root}','${t}')">${esc(l)}</button>`).join('')}</div><div class="ptab">${body}</div>`;
@@ -1059,9 +1060,7 @@ function vStunden(m){const td=today(),MON=SMODE==='m';const mo=MON?(SMON||td.sli
  ${ZT.length?`<tr style="font-weight:700"><td colspan="5">Summe ${MON?'Monat':'Woche'}</td><td class="r">${num(r2(ZT.reduce((a,z)=>a+z.h,0)),'de',2)} h</td><td></td></tr>`:''}</table></div>
  ${ZT.length?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div class="card"><h3>je Person</h3>${Object.entries(byP).map(([p,h])=>`<div class="hint-row"><div style="flex:1">${esc(persName(p))}</div><b>${num(h,'de',2)} h</b></div>`).join('')}</div><div class="card"><h3>je Projekt</h3>${Object.entries(byR).map(([r,h])=>`<div class="hint-row"><div style="flex:1">${esc(pname(r))}</div><b>${num(h,'de',2)} h</b></div>`).join('')}</div></div>`:''}`}
 function stPos(){const r=$('#stR').value,P=projects().find(x=>x.root===r);$('#stPos').innerHTML='<option value="">– Position (optional) –</option>'+(P?P.base.pos.filter(inSum).map(p=>`<option value="${p.id}">${esc(posName(p,'de'))}</option>`).join(''):'')}
-function stAdd(){const h=pn($('#stH').value),r=$('#stR').value;if(!r){toast('Projekt wählen');$('#stR').focus();return}if(!(h>0)){toast('Stunden eingeben');$('#stH').focus();return}
- const keep={d:$('#stD').value,p:$('#stP').value,r,l:$('#stL').value};S.zeiten.push({id:uid(),root:r,p:keep.p,d:keep.d||today(),h:r2(h),l:keep.l,pos:$('#stPos').value,t:$('#stT').value.trim()});save();toast(num(h,'de',2)+' h für '+persName(keep.p)+' erfasst');render();
- $('#stD').value=keep.d;$('#stP').value=keep.p;$('#stR').value=r;stPos();$('#stL').value=keep.l;$('#stH').focus()}
+
 function persModal(){openModal('👷 Mitarbeiter',`<p class="mut" style="margin-top:0">„Ich“ bist du selbst. Die Standard-Lohnart wird beim Erfassen vorgeschlagen (z. B. Helfer für einen Helfer).</p><table class="pe"><tr><th>Name</th><th>Standard-Lohnart</th><th>aktiv</th><th class="r">Stunden gesamt</th><th></th></tr>
  ${S.personen.map((x,i)=>`<tr><td><input class="t" value="${esc(x.name)}" onchange="S.personen[${i}].name=this.value;save()"></td><td><select onchange="S.personen[${i}].lohn=this.value;save()">${S.lohn.map(l=>`<option value="${l.id}" ${x.lohn===l.id?'selected':''}>${esc(l.n.de)}</option>`).join('')}</select></td><td><input type="checkbox" ${x.aktiv?'checked':''} onchange="S.personen[${i}].aktiv=this.checked;save()"></td><td class="r">${num(r2(S.zeiten.filter(z=>z.p===x.id).reduce((a,z)=>a+z.h,0)),'de',1)} h</td><td>${x.id!=='p0'&&!S.zeiten.some(z=>z.p===x.id)?`<button class="btn del sm" onclick="S.personen.splice(${i},1);save();persModal()">✕</button>`:''}</td></tr>`).join('')}</table>`,
  `<button class="btn sec sm" onclick="S.personen.push({id:uid(),name:'Neuer Mitarbeiter',lohn:'L2',aktiv:true});save();persModal()">+ Mitarbeiter</button><button class="btn sm" onclick="closeModal();render()">Fertig</button>`)}
@@ -1695,7 +1694,7 @@ const LFF=[['name','Name / Firma'],['strasse','Straße'],['plz','PLZ'],['ort','O
 function liefHTML(){const y=String(new Date().getFullYear());return `<div class="card" style="padding:0"><table><tr><th>Lieferant</th><th>Adresse</th><th>Kontakt</th><th>Kundennr.</th><th class="r">Einkauf ${y} netto</th><th class="r">Belege</th><th></th></tr>
  ${S.lief.map(l=>{const W_=S.waren.filter(w=>w.liefId===l.id),wy=W_.filter(w=>w.d.startsWith(y));return `<tr><td><b>${esc(l.name)}</b>${kIsNeu(l.id)?KNEU:''}${l.notiz?`<div class="mut">${esc(l.notiz)}</div>`:''}</td><td>${esc([l.strasse,[l.plz,l.ort].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</td><td>${esc(l.tel||'')}${l.email?'<br>'+esc(l.email):''}</td><td>${esc(l.kdnr||'')}</td><td class="r">${money(wy.reduce((a,w)=>a+w.b,0))}</td><td class="r"><a href="#" onclick="liefBelege('${l.id}');return false">${W_.length}</a></td><td class="r"><button class="btn sec sm" onclick="liefForm('${l.id}')">✏️</button> <button class="btn del sm" onclick="delLief('${l.id}')">🗑</button></td></tr>`}).join('')||'<tr><td colspan="7" class="mut" style="padding:20px;text-align:center">Noch keine Lieferanten. Lege sie hier an oder direkt beim Erfassen eines Wareneingangs.</td></tr>'}</table></div>
  <div class="info">Lieferanten wählst du beim Erfassen von Wareneingängen im Projekt aus. Hier siehst du den Einkauf pro Lieferant im laufenden Jahr.</div>`}
-function vLief(m){KUTAB='k';LTAB='lief';VIEW='lager';render()}
+
 function liefForm(id,cb){const l=id?S.lief.find(x=>x.id===id):{};openModal(id?'Lieferant bearbeiten':'Neuer Lieferant',`<div class="grid">${LFF.map(([f,lab])=>`<div class="field"><label>${lab}</label><input id="lf_${f}" value="${esc(l[f]||'')}"></div>`).join('')}</div>`,`<button class="btn sm" onclick="saveLief('${id||''}')">Speichern</button>`);LIEFCB=cb||null}
 let LIEFCB=null;
 function saveLief(id){const o={};LFF.forEach(([f])=>o[f]=$('#lf_'+f).value.trim());if(!o.name){$('#lf_name').style.borderColor='#b42318';$('#lf_name').focus();return}
@@ -2306,8 +2305,52 @@ async function pdfDesktop(){
   openModal('PDF gespeichert',`<p style="margin-top:0">Auf dem Desktop gespeichert:<br><b>${esc(name)}</b></p>`,`<button class="btn sec sm" onclick="closeModal()">OK</button><button class="btn sm" onclick="inv('open_path',{path:PDFPATH}).catch(e=>toast(''+e));closeModal()">📄 Öffnen</button>`)}
  catch(e){uiAlert('PDF konnte nicht gespeichert werden:\n'+e+'\n\nAlternative: „Drucken“ und als Drucker „Microsoft Print to PDF“ wählen.')}}
 let PDFPATH='';
-async function updateCheck(){const T_=TAU();if(!T_||!T_.updater)return;try{const up=await T_.updater.check();if(!up)return;if(await HTT.zentrale()){toast(`Update ${up.version} verfügbar – bitte über HTT Büro installieren`);return}
- uiConfirm(`Neue Version ${up.version} verfügbar (installiert: ${up.currentVersion}).\nJetzt installieren? Die App startet danach neu – deine Daten bleiben erhalten.`,async()=>{try{toast('Update wird geladen …');save();await up.downloadAndInstall();await T_.process.relaunch()}catch(e){uiAlert('Update fehlgeschlagen:\n'+e)}})}catch(e){}}
+/* ===================== Projekt-Mappe: alle Unterlagen eines Projekts als eine PDF ===================== */
+let MP=null;
+const MP_GRP={deck:'Deckblatt',an:'Angebot',ab:'Auftrag',ls:'Lieferscheine',re:'Rechnungen',dico:'DiCo',slp:'Stromlaufplan',hyd:'Hydraulikschema',ep:'Elektroplan',bad:'Badplanung',pos:'POS',sonst:'Weitere Unterlagen'};
+const MP_ORD=['deck','an','ab','ls','re','dico','slp','hyd','ep','bad','pos','sonst'];
+const MP_VORL={gemeinde:['deck','dico','slp','hyd','ep'],kunde:['deck','an','ab','re','dico','slp','hyd','ep','bad'],alles:MP_ORD};
+function mpGrpDatei(n){return /dico|konformit|dichiar/i.test(n)?'dico':/stromlauf|schaltplan/i.test(n)?'slp':/hydraul/i.test(n)?'hyd':/elektroplan|installationsplan/i.test(n)?'ep':/(^|\W)pos(\W|$)|sicherheitsplan/i.test(n)?'pos':/bad/i.test(n)?'bad':'sonst'}
+async function mappeOpen(root){const P=projects().find(x=>x.root===root),pnr=pnrOf(root);if(!P||!pnr){toast('Das Projekt hat noch keine Projektnummer');return}
+ const it=[{id:'deck',grp:'deck',t:'Deckblatt',sub:'Kunde, Baustelle, Projektnummer, Inhaltsverzeichnis'}];
+ const tO={AN:1,AB:2,LS:3,RE:4};P.docs.filter(d=>d.nr).sort((a,b)=>(tO[a.typ]||9)-(tO[b.typ]||9)||String(a.nr).localeCompare(String(b.nr))).forEach(d=>{const g={AN:'an',AB:'ab',LS:'ls',RE:'re'}[d.typ]||'sonst';
+  it.push({id:'d:'+d.id,grp:g,t:`${d.sub?SUBN[d.sub]:TYPN[d.typ]} ${d.nr}`,sub:fdate(d.datum)+(d.typ==='AN'&&d.status==='angenommen'?' · angenommen':''),doc:d.id})});
+ const dir=projDir(root);let files=[];if(TAU()&&dir){try{files=(await inv('list_dir',{dir})).filter(f=>/\.pdf$/i.test(f)&&!/^Projekt-Mappe/i.test(f))}catch(e){}}
+ const nrs=P.docs.map(d=>d.nr).filter(Boolean);
+ files.filter(f=>!nrs.some(n=>f.includes(n))).forEach(f=>it.push({id:'f:'+f,grp:mpGrpDatei(f),t:f.replace(/\.pdf$/i,''),sub:'aus dem Projektordner',pfad:pjoin(dir,f)}));
+ dicoOf(root).forEach(e=>{if(!e.nr||files.some(f=>f.includes(e.nr)))return;it.push({id:'x:'+e.nr,grp:'dico',t:'DiCo '+e.nr,sub:'noch kein PDF im Projektordner – in DiCo „PDF“ drücken',fehlt:true})});
+ if(elkOf(root)&&!files.some(f=>mpGrpDatei(f)==='ep'))it.push({id:'x:ep',grp:'ep',t:'Elektroplan',sub:'noch kein PDF im Projektordner',fehlt:true});
+ if(hydOf(root)&&!files.some(f=>mpGrpDatei(f)==='hyd'))it.push({id:'x:hyd',grp:'hyd',t:'Hydraulikschema',sub:'noch kein PDF im Projektordner',fehlt:true});
+ it.sort((a,b)=>MP_ORD.indexOf(a.grp)-MP_ORD.indexOf(b.grp));
+ MP={root,pnr,it,vorl:'gemeinde'};mpVorlage('gemeinde',true);mappeDraw()}
+function mpVorlage(v,still){if(!MP)return;MP.vorl=v;MP.it.forEach(x=>x.on=!x.fehlt&&MP_VORL[v].includes(x.grp));if(!still)mappeDraw()}
+function mappeDraw(){if(!MP)return;const n=MP.it.filter(x=>x.on).length;
+ openModal('📚 Projekt-Mappe '+esc(MP.pnr),`<p class="mut" style="margin-top:0">Alle Unterlagen des Projekts als eine PDF-Datei auf dem Desktop. Reihenfolge per Ziehen ändern.</p>
+ <div id="mpListe">${MP.it.map((x,i)=>`<div class="mpit${x.fehlt?' mpaus':''}" draggable="${x.fehlt?'false':'true'}" data-i="${i}"><span class="mph">⋮⋮</span><input type="checkbox" ${x.on?'checked':''} ${x.fehlt?'disabled':''} onchange="MP.it[${i}].on=this.checked;mappeDraw()"><b>${esc(x.t)}</b><span class="mut" style="font-size:12px">${esc(x.sub||'')}</span><span style="flex:1"></span><span class="mut" style="font-size:11px">${esc(MP_GRP[x.grp])}</span></div>`).join('')}</div>
+ <div class="row" style="margin-top:10px;gap:6px;align-items:center"><span class="mut">Vorlage:</span>${['gemeinde','kunde','alles'].map(v=>`<button class="btn sm ${MP.vorl===v?'':'sec'}" onclick="mpVorlage('${v}')">${v==='gemeinde'?'Gemeinde':v==='kunde'?'Kunde':'alles'}</button>`).join('')}</div>
+ <p class="mut" style="font-size:12px">Angebot, Auftrag, Lieferscheine und Rechnungen werden frisch erzeugt; alle anderen Unterlagen kommen als PDF aus dem Projektordner. Die Mappe wird zusätzlich in den Projektordner gelegt.</p>`,
+ `<button class="btn sec sm" onclick="closeModal()">Abbrechen</button><button class="btn sm" id="mpGo" onclick="mappeErstellen()" ${n?'':'disabled'}>📄 Mappe auf Desktop (${n})</button>`);
+ const L=$('#mpListe');if(!L)return;let von=null;L.querySelectorAll('.mpit').forEach(el=>{el.ondragstart=()=>{von=+el.dataset.i;el.classList.add('mpzieh')};el.ondragend=()=>el.classList.remove('mpzieh');el.ondragover=e=>{e.preventDefault()};
+  el.ondrop=e=>{e.preventDefault();const nach=+el.dataset.i;if(von==null||von===nach)return;const [x]=MP.it.splice(von,1);MP.it.splice(nach,0,x);von=null;mappeDraw()}})}
+function mappeDeckHTML(P,teile){const f=S.settings,k=kById(P.base.kundeId),lg=logoSrc();
+ return `<div class="doc"><div style="display:flex;justify-content:space-between;align-items:flex-start">${lg?`<img src="${lg}" style="max-height:22mm;max-width:70mm">`:`<b style="font-size:14pt">${esc(f.firma||'')}</b>`}<div style="text-align:right;font-size:9pt">${esc(f.firma||'')}<br>${esc(f.strasse||'')}<br>${esc([f.plz,f.ort].filter(Boolean).join(' '))}</div></div>
+ <div style="margin-top:45mm"><div style="font-size:11pt;color:#555">Projekt-Mappe · Documentazione di progetto</div><div style="font-size:24pt;font-weight:bold;margin:2mm 0 8mm">${esc(P.base.betreff||'Projekt')}</div>
+ <table style="font-size:11pt;border-collapse:collapse"><tr><td style="padding:1.5mm 8mm 1.5mm 0;color:#555">Projekt</td><td><b>${esc(pnrOf(P.root))}</b></td></tr><tr><td style="padding:1.5mm 8mm 1.5mm 0;color:#555">Kunde</td><td>${esc(k?k.name:'')}</td></tr>${P.base.baustelle?`<tr><td style="padding:1.5mm 8mm 1.5mm 0;color:#555">Baustelle</td><td>${esc(P.base.baustelle)}</td></tr>`:''}<tr><td style="padding:1.5mm 8mm 1.5mm 0;color:#555">Datum</td><td>${fdate(today())}</td></tr></table></div>
+ <div style="margin-top:20mm"><div style="font-size:12pt;font-weight:bold;border-bottom:1px solid #999;padding-bottom:1.5mm;margin-bottom:3mm">Inhalt · Indice</div><ol style="font-size:11pt;line-height:1.8;margin:0;padding-left:6mm">${teile.map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div></div>`}
+async function mappeErstellen(){if(!MP)return;const P=projects().find(x=>x.root===MP.root);if(!P)return;const sel=MP.it.filter(x=>x.on&&!x.fehlt);if(!sel.length)return;
+ if(!TAU()){toast('Die Projekt-Mappe gibt es nur im Programm HTT Büro');return}
+ const b=$('#mpGo');if(b){b.disabled=true;b.textContent='Mappe wird erstellt …'}
+ try{const tmp=await inv('mappe_tmpdir'),dateien=[],fehl=[];let i=0;
+  for(const x of sel){i++;try{
+   if(x.grp==='deck'){$('#printArea').innerHTML=mappeDeckHTML(P,sel.filter(y=>y.grp!=='deck').map(y=>y.t));const p=pjoin(tmp,`teil${i}-deckblatt.pdf`);await inv('save_pdf',{path:p});dateien.push(p)}
+   else if(x.doc){const d=S.docs.find(y=>y.id===x.doc);if(!d)continue;$('#printArea').innerHTML=docHTML(d);const p=pjoin(tmp,`teil${i}-${fnSafe(d.nr)}.pdf`);await inv('save_pdf',{path:p});dateien.push(p)}
+   else if(x.pfad)dateien.push(x.pfad)}catch(e){fehl.push(x.t)}}
+  const k=kById(P.base.kundeId),name=fnSafe(`Projekt-Mappe ${MP.pnr}${k?' '+k.name:''}`)+'.pdf',ziel=pjoin(await deskDir(),name);
+  const n=await inv('pdf_zusammenfuegen',{dateien,ziel});PDFPATH=ziel;await projKopie(MP.root,name);MP=null;
+  openModal('📚 Projekt-Mappe gespeichert',`<p style="margin-top:0">Auf dem Desktop gespeichert:<br><b>${esc(name)}</b> · ${n} Seiten${fehl.length?`<br><span style="color:#b42318">Nicht aufgenommen: ${esc(fehl.join(', '))}</span>`:''}</p>`,`<button class="btn sec sm" onclick="closeModal()">OK</button><button class="btn sm" onclick="inv('open_path',{path:PDFPATH}).catch(e=>toast(''+e));closeModal()">PDF öffnen</button>`)}
+ catch(e){if(b){b.disabled=false;b.textContent='📄 Mappe auf Desktop'}uiAlert('Die Projekt-Mappe konnte nicht erstellt werden:\n'+e)}}
+
+
 
 /* ===================== Projektnummern ===================== */
 function pnrAll(){if(!S.pnr)S.pnr={};if(!S.pnrC)S.pnrC={};const seen=new Set();
@@ -2653,7 +2696,7 @@ function bewDel(id){const b=(S.bew||[]).find(x=>x.id===id);if(!b)return;uiConfir
 
 /* Zugang (mit Wareneingang für die Ausgaben) */
 let ZU=[];
-function zuModal(){ZU=[{a:'',q:'',ek:''}];zuDraw()}
+
 function zuDraw(){openModal('+ Zugang ins Lager',`${artList()}<div class="row"><div class="field"><label>Datum</label><input type="date" id="zuD" value="${($('#zuD')||{}).value||today()}"></div>
  <div class="field"><label>Lieferant</label><select id="zuL"><option value="">–</option>${S.lief.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></div><div class="field"><label>Beleg-Nr.</label><input id="zuN" style="width:120px"></div>
  <div class="field" style="flex:1"><label>Ziel</label>${ortSel('zuO','mag')}</div></div>
@@ -2874,9 +2917,7 @@ function offenListen(){const re=S.docs.filter(d=>d.typ==='RE'&&d.nr&&d.sub!=='GS
  const lr=(S.waren||[]).filter(w=>w.b>0&&w.typ!=='ls').map(w=>{const l=S.lief.find(x=>x.id===w.liefId)||{},br=warenBrutto(w),bz=r2((w.bez||[]).reduce((s,z)=>s+z.b,0));return{id:w.id,nr:w.beleg||'',datum:w.d,lief:l.kid||'',liefName:l.name||w.lief||'',brutto:br,offen:r2(br-bz)}}).filter(x=>x.offen>0.005);
  return{re,lr}}
 
-function impStart(){openModal('📥 Import ins Lager',`<p style="margin-top:0">Datei wählen – die App erkennt das Format selbst:</p>
- <ul class="mut" style="margin:0 0 10px 18px;padding:0"><li><b>Elektronische Rechnung (SDI)</b> – .xml oder .xml.p7m aus „Fatture e Corrispettivi“ (exakte Artikel, Mengen, Preise)</li><li><b>PDF</b> vom Lieferanten (Lieferschein oder Rechnung)</li><li><b>Excel/CSV</b> – z. B. Anfangsbestand oder Shop-Export (Spalten Artikel, Menge, Einheit, EK, optional Bereich bzw. Magazin/Fahrzeug)</li></ul>
- <div class="row"><button class="btn sm" onclick="impDatei()">📂 Datei wählen…</button><button class="btn sec sm" onclick="closeModal();belegModal('')">📷 Foto vom Lieferschein</button><button class="btn sec sm" onclick="closeModal();anfModal()">📋 Anfangsbestand erfassen</button></div>`,`<button class="btn sec sm" onclick="closeModal()">Schließen</button>`)}
+
 function impDatei(){const f=$('#fileIn');f.value='';f.removeAttribute('capture');f.multiple=true;f.accept='.xml,.p7m,.pdf,.csv,.txt,.xlsx,.xls';
  f.onchange=async()=>{const files=[...f.files];f.multiple=false;if(!files.length)return;const docs=[];
   for(const file of files){const n=file.name.toLowerCase(),buf=await file.arrayBuffer();

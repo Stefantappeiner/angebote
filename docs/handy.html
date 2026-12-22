@@ -956,8 +956,15 @@ function heuteDaten(){const td=today(),O=[],add=(f,t,ziel,n)=>O.push({farbe:f,te
  const y=td.slice(0,4),bis=daysBetween(td,y+'-12-31');if(td.slice(5,7)==='12'&&!(S.inventuren||[]).some(i=>i.d===y+'-12-31'))add('info',`Inventur-Stichtag 31.12. in ${bis} Tag${bis===1?'':'en'}`,{ziel:'lager',ort:'mag'});
  if(sichFaellig())add('gelb','Datensicherung im Angebots-Assistenten fällig',{ziel:'start'});
  return O}
-async function kHeute(){const O=heuteDaten(),h=JSON.stringify([O,heuteProjekte().slice(0,12)]);if(h===S.kern.hHeute)return;const pf=S.kern.pfad;try{const alt=JSON.parse(await inv('read_text',{path:pjoin(pf,'_heute','angebote.json')}));if(JSON.stringify([alt.punkte,alt.projekte||[]])===h){S.kern.hHeute=h;return}}catch(e){}await inv('make_dir',{path:pjoin(pf,'_heute')}).catch(()=>{});
- await inv('write_text',{path:pjoin(pf,'_heute','angebote.json'),data:JSON.stringify({app:'angebote',stand:new Date().toISOString(),punkte:O,projekte:heuteProjekte().slice(0,12)},null,1)});S.kern.hHeute=h}
+/* Kennzahlen für die Seite „Heute“ in HTT Büro */
+function heuteKennzahlen(){const td=today(),y=+td.slice(0,4),anOff=S.docs.filter(d=>d.typ==='AN'&&d.status==='offen'),PS=projects();
+ const lauf=PS.filter(P=>P.base.typ!=='RE'&&(P.base.typ==='AB'||P.base.status==='angenommen')).filter(P=>{const st=projStats(P);return st.wert-st.verr>0.01});
+ const op=S.docs.filter(d=>d.typ==='RE'&&d.sub!=='GS').map(d=>payState(d)).filter(ps=>ps.st!=='bezahlt'),ue=op.filter(ps=>ps.st==='überfällig');
+ const sa=umsatzJahr(y).reduce((a,b)=>a+b,0),sb=umsatzJahr(y-1).reduce((a,b)=>a+b,0);
+ const zul=PS.slice(0,5).map(P=>{const d=P.docs.at(-1)||P.base;return{root:P.root,pnr:pnrOf(P.root)||'',titel:P.base.betreff||P.base.nr||'',kunde:(kById(P.base.kundeId)||{}).name||'',was:(d.sub?SUBN[d.sub]:TYPN[d.typ]||'')+(d.nr?' '+d.nr:''),datum:d.datum||''}});
+ return{anOffN:anOff.length,anOffSum:r2(anOff.reduce((a,d)=>a+totals(d).brutto,0)),laufN:lauf.length,opSum:r2(op.reduce((a,p)=>a+p.open,0)),opN:op.length,ueN:ue.length,ueSum:r2(ue.reduce((a,p)=>a+p.open,0)),jahr:y,umsatz:r2(sa),vorjahr:r2(sb),zuletzt:zul}}
+async function kHeute(){const O=heuteDaten(),PJ=heuteProjekte().slice(0,12),KZ=heuteKennzahlen(),h=JSON.stringify([O,PJ,KZ]);if(h===S.kern.hHeute)return;const pf=S.kern.pfad;try{const alt=JSON.parse(await inv('read_text',{path:pjoin(pf,'_heute','angebote.json')}));if(JSON.stringify([alt.punkte,alt.projekte||[],alt.kennzahlen||null])===h){S.kern.hHeute=h;return}}catch(e){}await inv('make_dir',{path:pjoin(pf,'_heute')}).catch(()=>{});
+ await inv('write_text',{path:pjoin(pf,'_heute','angebote.json'),data:JSON.stringify({app:'angebote',stand:new Date().toISOString(),punkte:O,projekte:PJ,kennzahlen:KZ},null,1)});S.kern.hHeute=h}
 
 let PV=null,PZEIG=false;
 let PTAB={};

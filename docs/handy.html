@@ -679,7 +679,8 @@ function dlgOk(){const v=$('#dlgIn').value.trim();closeModal();if(v)DLG.ok(v)}
 
 /* ===================== Navigation ===================== */
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='docs'&&DFILTER==='PR')DFILTER='';go(b.dataset.v)});
-function go(v){zurMerken(v);if(v==='neu'&&VIEW!=='neu')W=null;R_AKT=null;VIEW=v;render()}
+const IMBUERO=()=>!!(window.HTT_BUERO&&HTT_BUERO.name);
+function go(v){if(v==='home'&&IMBUERO())v='docs';zurMerken(v);if(v==='neu'&&VIEW!=='neu')W=null;R_AKT=null;VIEW=v;render()}
 /* Rückweg: wer aus dem Angebots-Assistenten oder einer Projektseite woanders hinspringt, bekommt oben „← Zurück zu …“ */
 let ZUR=null;
 function zurMerken(v){if(v===VIEW&&!R_AKT)return;if(R_AKT&&R_AKT.art==='projekt'){const P=projects().find(x=>x.root===R_AKT.id);ZUR={art:'projekt',root:R_AKT.id,t:'Projekt '+((P&&(pnrOf(P.root)||P.base.betreff))||'')};return}
@@ -752,7 +753,7 @@ function hints(){const H=[],td=today();(S.notizen||[]).filter(n=>n.erinnern&&!n.
 function anVerl(id){const d=S.docs.find(x=>x.id===id);d.gueltig=addDays(d.gueltig&&d.gueltig>today()?d.gueltig:today(),30);logAdd(d,'Gültigkeit verlängert','bis '+fdate(d.gueltig));save();toast(`${d.nr} gültig bis ${fdate(d.gueltig)}`);hintsRefresh()}
 function hintsRefresh(){if(!$('#modal').classList.contains('hidden')&&$('#mtitle').textContent.startsWith('Heute'))startHints(true);render()}
 function hintList(H){return H.map(h=>`<div class="hint-row"><span>${h.ic}</span><div style="flex:1">${h.txt}</div><div class="row">${h.act}</div></div>`).join('')}
-function startHints(force){const H=hints();if(!H.length){if(force)closeModal();return}if(!force&&(S.settings.hinweisAus===today()||!$('#modal').classList.contains('hidden')))return;
+function startHints(force){if(IMBUERO())return;const H=hints();if(!H.length){if(force)closeModal();return}if(!force&&(S.settings.hinweisAus===today()||!$('#modal').classList.contains('hidden')))return;
  openModal('Heute zu erledigen ('+H.length+')',hintList(H),`<button class="btn sec sm" onclick="S.settings.hinweisAus=today();save();closeModal()">Heute nicht mehr anzeigen</button><button class="btn sm" onclick="closeModal();go('home')">Zur Übersicht</button>`,true)}
 let HYEAR=null;
 function umsatzJahr(y){const m=Array(12).fill(0);S.docs.filter(d=>d.typ==='RE'&&String(d.datum).startsWith(String(y))).forEach(d=>{const i=+d.datum.slice(5,7)-1;m[i]+=(d.sub==='GS'?-1:1)*totals(d).basis});return m.map(r2)}
@@ -2283,8 +2284,8 @@ function vSettings(m){const s=S.settings;const fld=(k,l,t='text')=>`<div class="
   <div class="field" style="margin-top:10px"><label>Logo</label><div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;min-height:60px">${logoSrc()?`<img src="${logoSrc()}" style="max-height:60px;max-width:100%">`:'<span class="mut">kein Logo</span>'}</div>
   <div class="row" style="margin-top:6px">${firmaZ()?'<span class="mut" style="font-size:12px">Logo wird in HTT Büro gepflegt.</span>':`<button class="btn sec sm" onclick="pickImg(u=>{S.settings.logo=u;save();render()})">Logo hochladen</button>`}${firmaZ()?'':`<button class="btn sec sm" onclick="S.settings.logo='std';save();render()">HTT-Logo</button><button class="btn sec sm" onclick="S.settings.logo='';save();render()">ohne Logo</button>`}</div></div>
  </div><div><div class="mut" style="margin-bottom:4px">Vorschau Briefkopf</div><div class="kopfprev" style="border:1px solid var(--line);border-radius:6px;height:150px;overflow:hidden"><div style="transform:scale(.62);transform-origin:top left;width:161%">${docHTML({typ:'AN',nr:'AN-Muster',datum:today(),gueltig:addDays(today(),30),lang:'de',kundeId:(S.kunden[0]||{}).id,pos:[],rabatt:0,iva:22,show:{fuss:false,sig:false,netto:false,mwst:false}})}</div></div></div></div></div>
- <div class="card"><div class="row"><h3 style="margin:0">Firma (Briefkopf und SDI)</h3><span class="sp"></span>${firmaZ()?'<button class="btn sec sm" onclick="zentraleOeffnen()">In HTT Büro ändern</button>':''}</div>${firmaZ()?'<div class="mut" style="margin:6px 0 4px;font-size:12.5px">🔗 Die Firmendaten gelten für alle Apps und werden in HTT Büro (Stammdaten → Firma) gepflegt.</div>':''}<div class="grid ${firmaZ()?'firmaRO':''}">${fld('firma','Firmenname')}${fld('marke','Marke / Zusatz (z. B. Haustechnik Tappeiner)')}${fld('sdiEigen','Eigener SDI-Empfängerkodex')}${fld('strasse','Straße')}${fld('plz','PLZ')}${fld('ort','Ort')}${fld('prov','Provinz')}${fld('piva','MwSt.-Nr. (Partita IVA)')}${fld('cf','Steuernummer (Codice Fiscale)')}${fld('tel','Telefon')}${fld('email','E-Mail')}${fld('iban','IBAN')}
- <div class="field"><label>Steuerregime (SDI)</label><select ${firmaZ()?'disabled':''} onchange="S.settings.regime=this.value;save()"><option value="RF01" ${s.regime==='RF01'?'selected':''}>RF01 – Ordinario</option><option value="RF19" ${s.regime==='RF19'?'selected':''}>RF19 – Forfettario (noch nicht vollständig unterstützt)</option></select></div></div></div>
+ ${firmaZ()?firmaKurz():` <div class="card"><div class="row"><h3 style="margin:0">Firma (Briefkopf und SDI)</h3><span class="sp"></span>${firmaZ()?'<button class="btn sec sm" onclick="zentraleOeffnen()">In HTT Büro ändern</button>':''}</div>${firmaZ()?'<div class="mut" style="margin:6px 0 4px;font-size:12.5px">🔗 Die Firmendaten gelten für alle Apps und werden in HTT Büro (Stammdaten → Firma) gepflegt.</div>':''}<div class="grid ${firmaZ()?'firmaRO':''}">${fld('firma','Firmenname')}${fld('marke','Marke / Zusatz (z. B. Haustechnik Tappeiner)')}${fld('sdiEigen','Eigener SDI-Empfängerkodex')}${fld('strasse','Straße')}${fld('plz','PLZ')}${fld('ort','Ort')}${fld('prov','Provinz')}${fld('piva','MwSt.-Nr. (Partita IVA)')}${fld('cf','Steuernummer (Codice Fiscale)')}${fld('tel','Telefon')}${fld('email','E-Mail')}${fld('iban','IBAN')}
+ <div class="field"><label>Steuerregime (SDI)</label><select ${firmaZ()?'disabled':''} onchange="S.settings.regime=this.value;save()"><option value="RF01" ${s.regime==='RF01'?'selected':''}>RF01 – Ordinario</option><option value="RF19" ${s.regime==='RF19'?'selected':''}>RF19 – Forfettario (noch nicht vollständig unterstützt)</option></select></div></div></div>`}
  <div class="card"><h3>Kalkulation</h3><div class="grid">${fld('aufschlag','Materialaufschlag (%)','number')}
  <div class="field"><label>MwSt. Standard</label><select onchange="S.settings.iva=this.value==='RC'?'RC':+this.value;save()">${[22,10,4,'RC'].map(v=>`<option ${String(s.iva)===String(v)?'selected':''}>${v}</option>`).join('')}</select></div>${fld('benutzer','Dein Name (für Änderungsprotokoll)')}${fld('tage','Angebot gültig (Tage)','number')}${fld('ziel','Zahlungsziel Rechnungen (Tage)','number')}
  <div class="field"><label>Standardsprache</label><select onchange="S.settings.lang=this.value;save()">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${s.lang===k?'selected':''}>${v}</option>`).join('')}</select></div></div></div>
@@ -2645,7 +2646,9 @@ async function kWrite(name,obj){await inv('write_text',{path:pjoin(S.kern.pfad,n
 const kEmpty=typ=>({app:'htt-daten',v:1,typ,eintraege:[]});
 function kNextId(pre,list){let mx=0;list.forEach(c=>{const m=String(c.id||'').match(/-(\d+)$/);if(m&&String(c.id).startsWith(pre+'-'))mx=Math.max(mx,+m[1])});return `${pre}-${String(mx+1).padStart(4,'0')}`}
 const firmaZ=()=>kernAn()&&!!(S.kern&&S.kern.firmaKern);
-async function zentraleOeffnen(){const c=await HTT.cfg();if(c&&c.zentraleExe){try{await inv('open_path',{path:c.zentraleExe});return}catch(e){}}uiAlert('Bitte HTT Büro starten und dort unter „Stammdaten“ ändern.')}
+function firmaKurz(){const s=S.settings,z=[s.firma,[s.strasse,[s.plz,s.ort].filter(Boolean).join(' ')].filter(Boolean).join(', '),s.piva?'MwSt. '+s.piva:'',s.tel,s.email].filter(Boolean).map(esc).join(' · ');
+ return `<div class="card"><div class="row"><h3 style="margin:0">Firma</h3><span class="sp"></span><button class="btn sec sm" onclick="zentraleOeffnen()">In HTT Büro ändern</button></div><div style="margin-top:8px">${z||'<span class="mut">noch keine Firmendaten</span>'}</div><div class="mut" style="font-size:12px;margin-top:4px">Gilt für alle Apps.</div></div>`}
+async function zentraleOeffnen(){if(IMBUERO()&&HTT_BUERO.einstellungen){HTT_BUERO.einstellungen('firma');return}const c=await HTT.cfg();if(c&&c.zentraleExe){try{await inv('open_path',{path:c.zentraleExe});return}catch(e){}}uiAlert('Bitte HTT Büro starten und dort unter „Stammdaten“ ändern.')}
 /* --- Anlagenstandorte (Datenkern standorte.json) --- */
 const stoAdr=s=>[[s.street,s.nr].filter(Boolean).join(' '),[s.scala&&'Stiege '+s.scala,s.piano&&'Stock '+s.piano,s.interno&&'Top '+s.interno].filter(Boolean).join(', '),[s.plz,s.comune].filter(Boolean).join(' ')].filter(x=>x&&x.trim()).join(', ');
 const stoTxt=s=>(s.label?s.label+' – ':'')+stoAdr(s);
@@ -3259,7 +3262,7 @@ function anfBuchen(){const E=Object.entries(ANF.m).flatMap(([id,m])=>[['mag',pn(
 
 /* ===================== Start ===================== */
 
-(async()=>{load();if(location.hash==='#handy'||location.hash.startsWith('#h=')){handyStart();return}if(window.__TAURI__){try{await dsStart()}catch(e){}}render();setTimeout(()=>startHints(false),400);if(window.__TAURI__)setInterval(auftragPruefen,4000);if(window.__TAURI__){setTimeout(()=>handyAuto(false),1500);setInterval(()=>handyAuto(false),600000);setTimeout(kernStart,800)}})();
+(async()=>{load();if(location.hash==='#handy'||location.hash.startsWith('#h=')){handyStart();return}if(window.__TAURI__){try{await dsStart()}catch(e){}}if(IMBUERO()&&VIEW==='home')VIEW='docs';render();setTimeout(()=>startHints(false),400);if(window.__TAURI__)setInterval(auftragPruefen,4000);if(window.__TAURI__){setTimeout(()=>handyAuto(false),1500);setInterval(()=>handyAuto(false),600000);setTimeout(kernStart,800)}})();
 window.addEventListener('hashchange',()=>{if(location.hash==='#handy'&&!document.body.classList.contains('hmode'))handyStart()});
 </script>
 </body>

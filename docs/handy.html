@@ -920,7 +920,7 @@ function zeige(seite,p){p=p||{};const s=seite||'home';
  if(s==='projekt'){const P=projects().find(P=>(p.root&&P.root===p.root)||(p.nr&&pnrOf(P.root)===p.nr));DFILTER='PR';go('docs');if(P){if(p.tab)PTAB[P.root]=p.tab;projView(P.root);if(p.schritt)setTimeout(()=>{const b=$('#pNext');if(b)b.click()},60)}else toast('Projekt '+(p.nr||'')+' nicht gefunden');return}
  if(s==='lieferanten'){LTAB='lief';go('lager');return}
  if(s==='kunden'||s==='wartungen'){KUTAB={kunden:'k',wartungen:'w'}[s];go('kunden');return}
- if(s==='kunde'){const k=S.kunden.find(x=>(p.kid&&x.kid===p.kid)||(p.id&&x.id===p.id));KUTAB='k';go('kunden');if(k)kundeView(k.id);else toast('Kunde nicht gefunden');return}
+ if(s==='kunde'){const k=S.kunden.find(x=>(p.kid&&x.kid===p.kid)||(p.id&&x.id===p.id));KUTAB='k';go('kunden');if(k){if(p.tab)KVTAB[k.id]=p.tab;kundeView(k.id)}else toast('Kunde nicht gefunden');return}
  if(s==='lager'){LTAB=p.ort||'mag';go('lager');return}
  if(s==='inventur'){LTAB='mag';go('lager');setTimeout(()=>invModal(),150);return}
  if(s==='handy'){go('stunden');setTimeout(()=>handyOrdnerVorschau(p.ordner),100);return}
@@ -935,7 +935,7 @@ function seiteJetzt(){const r0=rahmenOffen();if(r0)return r0.art;
 function auftragAusfuehren(a){const z=a.ziel||'';
  if(z==='liste')return zeige(a.filter==='PR'?'projekte':'dokumente',{filter:a.filter});
  if(z==='start')return zeige('home');
- if(z==='projekt')return zeige('projekt',{nr:a.projekt,root:a.root,schritt:a.schritt});
+ if(z==='projekt')return zeige('projekt',{nr:a.projekt,root:a.root,schritt:a.schritt,tab:a.tab});
  if(z==='steuerberater'){zeige('dokumente');if(a.jahr)STB_Z='J'+a.jahr;setTimeout(()=>stbModal(),60);return}
  if(z==='nachfassen'){const d=S.docs.find(x=>x.typ==='AN'&&x.nr===a.nr);zeige('dokumente',{filter:'AN'});if(d)setTimeout(()=>mailNachfassen(d.id),60);return}
  return zeige(z,a)}
@@ -3275,7 +3275,7 @@ function anfBuchen(){const E=Object.entries(ANF.m).flatMap(([id,m])=>[['mag',pn(
 
 /* ===================== Start ===================== */
 
-(async()=>{load();if(location.hash==='#handy'||location.hash.startsWith('#h=')){handyStart();return}if(window.__TAURI__){try{await dsStart()}catch(e){}}if(IMBUERO()&&VIEW==='home')VIEW='docs';render();setTimeout(()=>startHints(false),400);if(window.__TAURI__)setInterval(auftragPruefen,4000);if(window.__TAURI__){setTimeout(()=>handyAuto(false),1500);setInterval(()=>handyAuto(false),600000);setTimeout(kernStart,800)}})();
+(async()=>{load();if(location.hash==='#handy'||location.hash.startsWith('#h=')){handyStart();return}if(window.__TAURI__){try{await dsStart()}catch(e){}}if(IMBUERO()&&VIEW==='home')VIEW='docs';render();window.HTT_BEREIT=true;setTimeout(()=>startHints(false),400);if(window.__TAURI__)setInterval(auftragPruefen,4000);if(window.__TAURI__){setTimeout(()=>handyAuto(false),1500);setInterval(()=>handyAuto(false),600000);setTimeout(kernStart,800)}})();
 window.addEventListener('hashchange',()=>{if(location.hash==='#handy'&&!document.body.classList.contains('hmode'))handyStart()});
 </script>
 </body>

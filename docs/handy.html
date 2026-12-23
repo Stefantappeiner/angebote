@@ -371,7 +371,7 @@ function defaultState(){
 function load(){try{const r=localStorage.getItem(curKey());if(r)S=JSON.parse(r)}catch(e){}if(!S)S=defaultState();migrate();try{anStatusAbgleich();abgAufraeumen()}catch(e){}}
 // ältere Daten: eine Arbeitszeit h -> Liste von Arbeitsleistungen
 /* ===================== Katalog 2026: Positionen und Vorlagen nach Stefans Angeboten (2024–2026) =====================
-   Festpreis je Pauschale (fp) statt Kalkulation; Beschreibung „Enthalten / Nicht enthalten“ (lt). */
+   Festpreis je Pauschale (fp) statt Kalkulation – die Preise stehen NICHT hier (öffentlicher Code), sondern nur in HTT-Daten\angebote\daten.json; Beschreibung „Enthalten / Nicht enthalten“ (lt). */
 const LT_E=(ein,aus,sicht)=>({
  de:'Enthalten:\n• Verlegung Leerrohr inklusive Material\n• Einziehen der Leitungen inklusive Material\n• Punktieren und Befestigen von Leerrohr und Gerätedose\n• Nachstemmarbeiten'+(sicht?'\n• Montagematerial und Sichtteile des Gerätes\n• Montage der Sichtteile\n• Marke Sichtteil Vimar Linea':'')+(ein&&ein.de?'\n• '+ein.de.join('\n• '):'')+'\nNicht enthalten:\n• Maurerarbeiten\n• Komplette Stemmarbeiten'+(aus&&aus.de?'\n• '+aus.de.join('\n• '):''),
  it:'Compresi:\n• posa tubo corrugato incluso materiale\n• infilaggio dei conduttori incluso materiale\n• tracciatura e fissaggio di tubo e scatola\n• ripristino tracce'+(sicht?'\n• materiale di montaggio e frutti/placche\n• montaggio di frutti e placche\n• serie civile Vimar Linea':'')+(ein&&ein.it?'\n• '+ein.it.join('\n• '):'')+'\nEsclusi:\n• opere murarie\n• tracce complete'+(aus&&aus.it?'\n• '+aus.it.join('\n• '):'')});
@@ -383,129 +383,129 @@ const LT_KOLL={de:'Kollaudierung und Inbetriebnahme der ganzen PV-Anlage, besteh
 const LT_PATRONE={de:'Enthält:\n• Lieferung und Montage Heizpatrone\n• Inbetriebnahme der Steuerung (PV-Überschuss)\n• Verkabelung Heizpatrone\n• Einbindung ins Smarthome\n• Absicherung Heizpatrone und Steuerung',it:'Comprende:\n• fornitura e montaggio resistenza\n• messa in funzione della regolazione (surplus FV)\n• cablaggio della resistenza\n• integrazione nello smart home\n• protezione di resistenza e regolazione'};
 // [id, Bereich, Einheit, Festpreis, de, it, en, Beschreibung]
 const NEU_PAUSCH=[
-['PE10','elektro','Stk',77.27,'Lampenauslass mit Kabelanteil und Montage (ohne Lampe und Leuchtmittel)','Punto luce con quota cavi e montaggio (senza lampada)','Light outlet incl. cabling and installation (without lamp)',LT_E(null,{de:['Lampe, Leuchtmittel und Lampenmontage'],it:['lampada, sorgente luminosa e montaggio lampada']},false)],
-['PE11','elektro','Stk',99.40,'Schalter mit Kabelanteil, Montagematerial und Montage','Interruttore con quota cavi, materiale e montaggio','Switch incl. cabling, material and installation',LT_E(null,{de:['Smarthome','Bewegungssensoren'],it:['smart home','sensori di movimento']},true)],
-['PE12','elektro','Stk',101.26,'Aufpreis Smarthome je Schalter','Supplemento smart home per interruttore','Smart home surcharge per switch'],
-['PE13','elektro','Stk',162.42,'Rolloschalter und Anschluss Rollokasten mit Kabelanteil und Montage','Comando tapparella e collegamento cassonetto con quota cavi e montaggio','Shutter switch and shutter box connection incl. cabling',LT_E(null,{de:['Smarthome'],it:['smart home']},true)],
-['PE14','elektro','Stk',169.44,'Aufpreis Smarthome je Rolloschalter','Supplemento smart home per comando tapparella','Smart home surcharge per shutter switch'],
-['PE15','elektro','Stk',95.22,'Steckdose mit Kabelanteil und Montage','Presa con quota cavi e montaggio','Socket incl. cabling and installation',LT_E(null,{de:['Smarthome'],it:['smart home']},true)],
-['PE16','elektro','Stk',133.62,'TV/SAT-Steckdose mit Kabelanteil und Montage','Presa TV/SAT con quota cavi e montaggio','TV/SAT socket incl. cabling',LT_E(null,null,true)],
-['PE17','elektro','Stk',157.85,'RJ45-Cat6-Datensteckdose für Internet mit Kabelanteil und Montage','Presa dati RJ45 Cat6 con quota cavi e montaggio','RJ45 Cat6 data socket incl. cabling',LT_E(null,null,true)],
-['PE18','elektro','Stk',173.54,'Raumthermostat mit Kabelanteil, Montage und Inbetriebnahme','Termostato ambiente con quota cavi, montaggio e messa in funzione','Room thermostat incl. cabling and commissioning',LT_E(null,null,true)],
-['PE19','elektro','Stk',209.27,'Raumthermostat WLAN-fähig mit Kabelanteil, Montage und Inbetriebnahme','Termostato ambiente WiFi con quota cavi, montaggio e messa in funzione','WiFi room thermostat incl. cabling and commissioning',LT_E(null,null,true)],
-['PE20','elektro','Stk',67.53,'Einbau- oder Aufbaustrahler mit Leuchtmittel und Montage','Faretto da incasso o a vista con sorgente luminosa e montaggio','Recessed or surface spotlight incl. lamp and installation'],
-['PE21','elektro','m',53.97,'LED-Stripe mit Schiene, Abdeckung und Trafoanteil, dimmbar','Striscia LED con profilo, copertura e quota trasformatore, dimmerabile','LED strip with profile, cover and driver share, dimmable'],
-['PE22','elektro','Stk',121.47,'Zugschalter mit akustischer und/oder visueller Benachrichtigung mit Kabelanteil und Montage','Tirante con segnalazione acustica e/o visiva con quota cavi e montaggio','Pull-cord alarm with acoustic/visual signal incl. cabling',LT_E(null,null,true)],
-['PE23','elektro','Stk',1107.62,'Hauptverteilung Wohnung mit Kabelanteil und Montage','Quadro generale appartamento con quota cavi e montaggio','Main distribution board flat incl. cabling and installation'],
-['PE24','elektro','Stk',1947.56,'Hauptverteilung und Infrastruktur Internet','Quadro e infrastruttura internet','Main distribution and internet infrastructure'],
-['PE25','elektro','Stk',242.46,'Verkabelung Internetanschluss, Montage und Einrichtung (Gerät nicht enthalten)','Cablaggio allacciamento internet, montaggio e configurazione (apparecchio escluso)','Internet connection cabling, installation and setup (device not included)'],
-['PE26','elektro','Stk',3044.10,'Video-Gegensprechanlage (2 Innenstellen, 1 Außenstelle)','Videocitofono (2 posti interni, 1 posto esterno)','Video intercom (2 indoor, 1 outdoor station)'],
-['PE27','elektro','Stk',1969.66,'Ladestation E-Auto inkl. Montage, Kabelanteil und Inbetriebnahme (max. 7 kW einphasig)','Stazione di ricarica auto elettrica incl. montaggio, cavi e messa in funzione (max 7 kW monofase)','EV charging station incl. installation and commissioning (max 7 kW single-phase)'],
-['PE28','elektro','Stk',1000,'Zusatz Elektroprojekt für 11-kW-Ladestation','Progetto elettrico aggiuntivo per stazione di ricarica 11 kW','Additional electrical design for 11 kW charging station'],
-['PE29','elektro','Stk',280.47,'Klimaanlage oder anderes Gerät verkabeln, absichern und anschließen','Cablaggio, protezione e collegamento climatizzatore o altro apparecchio','Wiring, protecting and connecting air conditioner or other device'],
-['PE30','elektro','Stk',255,'Einbindung von Systemen und Geräten ins Smarthome','Integrazione di sistemi e apparecchi nello smart home','Integration of systems and devices into smart home'],
-['PE31','elektro','Stk',300,'Soundsystem mit 4 Wiedergabekanälen','Impianto audio con 4 canali','Sound system with 4 channels'],
-['PE32','elektro','Stk',2546.23,'TV-Zentrale','Centrale TV','TV headend'],
-['PE33','elektro','Stk',3000,'Brandmelde- und Alarmanlage (Platzhalter)','Impianto rivelazione incendi e allarme (indicativo)','Fire and burglar alarm system (placeholder)'],
-['PE34','elektro','Stk',2000,'Videoüberwachungsanlage (Platzhalter)','Impianto di videosorveglianza (indicativo)','Video surveillance system (placeholder)'],
-['PE35','elektro','Stk',46.95,'Lampenauslass verlängern','Prolungamento punto luce','Extend light outlet',LT_E(null,{de:['Lampe und Lampenmontage'],it:['lampada e montaggio lampada']},false)],
-['PE36','elektro','Stk',74.36,'Anschluss Rollo','Collegamento tapparella','Shutter connection',LT_E(null,null,false)],
-['PE37','elektro','Stk',60.85,'Anschluss Raumlüfter','Collegamento ventilatore','Fan connection',LT_E(null,null,false)],
-['PE38','elektro','Stk',1200,'Projektierung (GSE-Meldung, Elektroprojekt über 6 kW)','Progettazione (pratica GSE, progetto elettrico oltre 6 kW)','Design (GSE notification, electrical design above 6 kW)'],
+['PE10','elektro','Stk',0,'Lampenauslass mit Kabelanteil und Montage (ohne Lampe und Leuchtmittel)','Punto luce con quota cavi e montaggio (senza lampada)','Light outlet incl. cabling and installation (without lamp)',LT_E(null,{de:['Lampe, Leuchtmittel und Lampenmontage'],it:['lampada, sorgente luminosa e montaggio lampada']},false)],
+['PE11','elektro','Stk',0,'Schalter mit Kabelanteil, Montagematerial und Montage','Interruttore con quota cavi, materiale e montaggio','Switch incl. cabling, material and installation',LT_E(null,{de:['Smarthome','Bewegungssensoren'],it:['smart home','sensori di movimento']},true)],
+['PE12','elektro','Stk',0,'Aufpreis Smarthome je Schalter','Supplemento smart home per interruttore','Smart home surcharge per switch'],
+['PE13','elektro','Stk',0,'Rolloschalter und Anschluss Rollokasten mit Kabelanteil und Montage','Comando tapparella e collegamento cassonetto con quota cavi e montaggio','Shutter switch and shutter box connection incl. cabling',LT_E(null,{de:['Smarthome'],it:['smart home']},true)],
+['PE14','elektro','Stk',0,'Aufpreis Smarthome je Rolloschalter','Supplemento smart home per comando tapparella','Smart home surcharge per shutter switch'],
+['PE15','elektro','Stk',0,'Steckdose mit Kabelanteil und Montage','Presa con quota cavi e montaggio','Socket incl. cabling and installation',LT_E(null,{de:['Smarthome'],it:['smart home']},true)],
+['PE16','elektro','Stk',0,'TV/SAT-Steckdose mit Kabelanteil und Montage','Presa TV/SAT con quota cavi e montaggio','TV/SAT socket incl. cabling',LT_E(null,null,true)],
+['PE17','elektro','Stk',0,'RJ45-Cat6-Datensteckdose für Internet mit Kabelanteil und Montage','Presa dati RJ45 Cat6 con quota cavi e montaggio','RJ45 Cat6 data socket incl. cabling',LT_E(null,null,true)],
+['PE18','elektro','Stk',0,'Raumthermostat mit Kabelanteil, Montage und Inbetriebnahme','Termostato ambiente con quota cavi, montaggio e messa in funzione','Room thermostat incl. cabling and commissioning',LT_E(null,null,true)],
+['PE19','elektro','Stk',0,'Raumthermostat WLAN-fähig mit Kabelanteil, Montage und Inbetriebnahme','Termostato ambiente WiFi con quota cavi, montaggio e messa in funzione','WiFi room thermostat incl. cabling and commissioning',LT_E(null,null,true)],
+['PE20','elektro','Stk',0,'Einbau- oder Aufbaustrahler mit Leuchtmittel und Montage','Faretto da incasso o a vista con sorgente luminosa e montaggio','Recessed or surface spotlight incl. lamp and installation'],
+['PE21','elektro','m',0,'LED-Stripe mit Schiene, Abdeckung und Trafoanteil, dimmbar','Striscia LED con profilo, copertura e quota trasformatore, dimmerabile','LED strip with profile, cover and driver share, dimmable'],
+['PE22','elektro','Stk',0,'Zugschalter mit akustischer und/oder visueller Benachrichtigung mit Kabelanteil und Montage','Tirante con segnalazione acustica e/o visiva con quota cavi e montaggio','Pull-cord alarm with acoustic/visual signal incl. cabling',LT_E(null,null,true)],
+['PE23','elektro','Stk',0,'Hauptverteilung Wohnung mit Kabelanteil und Montage','Quadro generale appartamento con quota cavi e montaggio','Main distribution board flat incl. cabling and installation'],
+['PE24','elektro','Stk',0,'Hauptverteilung und Infrastruktur Internet','Quadro e infrastruttura internet','Main distribution and internet infrastructure'],
+['PE25','elektro','Stk',0,'Verkabelung Internetanschluss, Montage und Einrichtung (Gerät nicht enthalten)','Cablaggio allacciamento internet, montaggio e configurazione (apparecchio escluso)','Internet connection cabling, installation and setup (device not included)'],
+['PE26','elektro','Stk',0,'Video-Gegensprechanlage (2 Innenstellen, 1 Außenstelle)','Videocitofono (2 posti interni, 1 posto esterno)','Video intercom (2 indoor, 1 outdoor station)'],
+['PE27','elektro','Stk',0,'Ladestation E-Auto inkl. Montage, Kabelanteil und Inbetriebnahme (max. 7 kW einphasig)','Stazione di ricarica auto elettrica incl. montaggio, cavi e messa in funzione (max 7 kW monofase)','EV charging station incl. installation and commissioning (max 7 kW single-phase)'],
+['PE28','elektro','Stk',0,'Zusatz Elektroprojekt für 11-kW-Ladestation','Progetto elettrico aggiuntivo per stazione di ricarica 11 kW','Additional electrical design for 11 kW charging station'],
+['PE29','elektro','Stk',0,'Klimaanlage oder anderes Gerät verkabeln, absichern und anschließen','Cablaggio, protezione e collegamento climatizzatore o altro apparecchio','Wiring, protecting and connecting air conditioner or other device'],
+['PE30','elektro','Stk',0,'Einbindung von Systemen und Geräten ins Smarthome','Integrazione di sistemi e apparecchi nello smart home','Integration of systems and devices into smart home'],
+['PE31','elektro','Stk',0,'Soundsystem mit 4 Wiedergabekanälen','Impianto audio con 4 canali','Sound system with 4 channels'],
+['PE32','elektro','Stk',0,'TV-Zentrale','Centrale TV','TV headend'],
+['PE33','elektro','Stk',0,'Brandmelde- und Alarmanlage (Platzhalter)','Impianto rivelazione incendi e allarme (indicativo)','Fire and burglar alarm system (placeholder)'],
+['PE34','elektro','Stk',0,'Videoüberwachungsanlage (Platzhalter)','Impianto di videosorveglianza (indicativo)','Video surveillance system (placeholder)'],
+['PE35','elektro','Stk',0,'Lampenauslass verlängern','Prolungamento punto luce','Extend light outlet',LT_E(null,{de:['Lampe und Lampenmontage'],it:['lampada e montaggio lampada']},false)],
+['PE36','elektro','Stk',0,'Anschluss Rollo','Collegamento tapparella','Shutter connection',LT_E(null,null,false)],
+['PE37','elektro','Stk',0,'Anschluss Raumlüfter','Collegamento ventilatore','Fan connection',LT_E(null,null,false)],
+['PE38','elektro','Stk',0,'Projektierung (GSE-Meldung, Elektroprojekt über 6 kW)','Progettazione (pratica GSE, progetto elettrico oltre 6 kW)','Design (GSE notification, electrical design above 6 kW)'],
 // Elektro Heizraum / Technik
-['PT01','elektro','Stk',438.25,'Anschluss und Absicherung Wärmepumpe 400 V / 230 V und Steuerleitung','Collegamento e protezione pompa di calore 400 V / 230 V e linea di comando','Heat pump connection and protection 400 V / 230 V and control line',LT_HR],
-['PT02','elektro','Stk',1090.58,'Anschluss, Verkabelung und Absicherung Wärmepumpe 400 V / 230 V und Steuerleitung','Collegamento, cablaggio e protezione pompa di calore 400 V / 230 V e linea di comando','Heat pump wiring, connection and protection 400 V / 230 V',LT_HR],
-['PT03','elektro','Stk',575.70,'Schaltschrank in PVC oder Metall (Gehäuse, Montage, Not-Aus-Schalter)','Quadro in PVC o metallo (involucro, montaggio, pulsante di emergenza)','Control cabinet PVC or metal (enclosure, installation, emergency stop)'],
-['PT04','elektro','Stk',1078.58,'Schaltschrank für bis zu 13 Pumpen und 3 Geräte (Wärmepumpe, Kessel, Steuerung)','Quadro per fino a 13 pompe e 3 apparecchi (pompa di calore, caldaia, regolazione)','Control cabinet for up to 13 pumps and 3 devices'],
-['PT05','elektro','Stk',205.73,'Anschluss, Verkabelung und Absicherung Pumpe','Collegamento, cablaggio e protezione pompa','Pump wiring, connection and protection',LT_PUMPE],
-['PT06','elektro','Stk',123.57,'Anschluss, Verkabelung Pumpe mit bauseitiger Steuerung, ohne Absicherung','Collegamento e cablaggio pompa con regolazione esistente, senza protezione','Pump wiring with existing control, without protection'],
-['PT07','elektro','Stk',130.30,'Anschluss, Verkabelung 2- oder 3-Wege-Ventil','Collegamento e cablaggio valvola a 2 o 3 vie','2- or 3-way valve wiring and connection'],
-['PT08','elektro','Stk',222.37,'Anschluss, Verkabelung und Absicherung 230 V (Steckdose, Steuerung Heizen/Kühlen, Wärmepumpe, Kessel, Solarregler)','Collegamento, cablaggio e protezione 230 V (presa, comando riscaldamento/raffrescamento, caldaia, regolatore solare)','230 V wiring and protection (socket, heating/cooling control, boiler, solar controller)',LT_HR],
-['PT09','elektro','Stk',468.32,'Anschluss, Verkabelung und Absicherung 400 V (Heizpatrone, Drehstrom-Steckdose)','Collegamento, cablaggio e protezione 400 V (resistenza, presa trifase)','400 V wiring and protection (heating element, 3-phase socket)',LT_HR],
-['PT10','elektro','Stk',285,'Zirkulationspumpe mit Zeitprogramm und Rücklaufabschaltung (Anschluss, Verkabelung, Absicherung)','Pompa di ricircolo con programma orario e spegnimento sul ritorno (collegamento, cablaggio, protezione)','Circulation pump with timer and return shut-off (wiring, protection)',LT_HR],
-['PT11','elektro','Stk',245,'Leitungsschutzschalter und FI für Frischwasserstation, verkabelt und angeschlossen','Interruttore automatico e differenziale per modulo acqua sanitaria, cablato e collegato','MCB and RCD for fresh-water station, wired and connected',LT_HR],
-['PT12','elektro','Stk',2542.70,'Technik Heizraum (pauschal)','Tecnica locale caldaia (forfait)','Boiler room electrics (lump sum)',LT_HR],
-['PT13','elektro','Stk',2496.69,'Technik Schwimmbad (pauschal)','Tecnica piscina (forfait)','Swimming pool electrics (lump sum)',LT_HR],
-['PT14','elektro','Stk',2904.15,'Nachheizung Schwimmbad','Riscaldamento integrativo piscina','Pool reheating',LT_HR],
-['PT15','elektro','Stk',299.30,'Steuerung Technische Alternative UVR610','Regolatore Technische Alternative UVR610','Controller Technische Alternative UVR610'],
-['PT16','elektro','Stk',355.10,'Bildschirm Technische Alternative CAN-MTX2 (inkl. Montage)','Display Technische Alternative CAN-MTX2 (montaggio incluso)','Display Technische Alternative CAN-MTX2'],
-['PT17','elektro','Stk',248,'Webvisualisierung Technische Alternative CMI-S für den Schaltschrank','Visualizzazione web Technische Alternative CMI-S per il quadro','Web visualisation Technische Alternative CMI-S'],
-['PT18','elektro','Stk',141.75,'Heizkörperthermostat Technische Alternative CORA-HKT inkl. Montage','Testina termostatica Technische Alternative CORA-HKT incl. montaggio','Radiator thermostat Technische Alternative CORA-HKT'],
-['PT19','elektro','Stk',1377.60,'Intelligente Heizpatrone max. 3 kW mit PV-Überschussregelung','Resistenza intelligente max 3 kW con regolazione surplus FV','Smart heating element max 3 kW with PV surplus control',LT_PATRONE],
-['PT20','elektro','Stk',2081.16,'Intelligente Heizpatrone max. 9 kW mit PV-Überschussregelung','Resistenza intelligente max 9 kW con regolazione surplus FV','Smart heating element max 9 kW with PV surplus control',LT_PATRONE],
+['PT01','elektro','Stk',0,'Anschluss und Absicherung Wärmepumpe 400 V / 230 V und Steuerleitung','Collegamento e protezione pompa di calore 400 V / 230 V e linea di comando','Heat pump connection and protection 400 V / 230 V and control line',LT_HR],
+['PT02','elektro','Stk',0,'Anschluss, Verkabelung und Absicherung Wärmepumpe 400 V / 230 V und Steuerleitung','Collegamento, cablaggio e protezione pompa di calore 400 V / 230 V e linea di comando','Heat pump wiring, connection and protection 400 V / 230 V',LT_HR],
+['PT03','elektro','Stk',0,'Schaltschrank in PVC oder Metall (Gehäuse, Montage, Not-Aus-Schalter)','Quadro in PVC o metallo (involucro, montaggio, pulsante di emergenza)','Control cabinet PVC or metal (enclosure, installation, emergency stop)'],
+['PT04','elektro','Stk',0,'Schaltschrank für bis zu 13 Pumpen und 3 Geräte (Wärmepumpe, Kessel, Steuerung)','Quadro per fino a 13 pompe e 3 apparecchi (pompa di calore, caldaia, regolazione)','Control cabinet for up to 13 pumps and 3 devices'],
+['PT05','elektro','Stk',0,'Anschluss, Verkabelung und Absicherung Pumpe','Collegamento, cablaggio e protezione pompa','Pump wiring, connection and protection',LT_PUMPE],
+['PT06','elektro','Stk',0,'Anschluss, Verkabelung Pumpe mit bauseitiger Steuerung, ohne Absicherung','Collegamento e cablaggio pompa con regolazione esistente, senza protezione','Pump wiring with existing control, without protection'],
+['PT07','elektro','Stk',0,'Anschluss, Verkabelung 2- oder 3-Wege-Ventil','Collegamento e cablaggio valvola a 2 o 3 vie','2- or 3-way valve wiring and connection'],
+['PT08','elektro','Stk',0,'Anschluss, Verkabelung und Absicherung 230 V (Steckdose, Steuerung Heizen/Kühlen, Wärmepumpe, Kessel, Solarregler)','Collegamento, cablaggio e protezione 230 V (presa, comando riscaldamento/raffrescamento, caldaia, regolatore solare)','230 V wiring and protection (socket, heating/cooling control, boiler, solar controller)',LT_HR],
+['PT09','elektro','Stk',0,'Anschluss, Verkabelung und Absicherung 400 V (Heizpatrone, Drehstrom-Steckdose)','Collegamento, cablaggio e protezione 400 V (resistenza, presa trifase)','400 V wiring and protection (heating element, 3-phase socket)',LT_HR],
+['PT10','elektro','Stk',0,'Zirkulationspumpe mit Zeitprogramm und Rücklaufabschaltung (Anschluss, Verkabelung, Absicherung)','Pompa di ricircolo con programma orario e spegnimento sul ritorno (collegamento, cablaggio, protezione)','Circulation pump with timer and return shut-off (wiring, protection)',LT_HR],
+['PT11','elektro','Stk',0,'Leitungsschutzschalter und FI für Frischwasserstation, verkabelt und angeschlossen','Interruttore automatico e differenziale per modulo acqua sanitaria, cablato e collegato','MCB and RCD for fresh-water station, wired and connected',LT_HR],
+['PT12','elektro','Stk',0,'Technik Heizraum (pauschal)','Tecnica locale caldaia (forfait)','Boiler room electrics (lump sum)',LT_HR],
+['PT13','elektro','Stk',0,'Technik Schwimmbad (pauschal)','Tecnica piscina (forfait)','Swimming pool electrics (lump sum)',LT_HR],
+['PT14','elektro','Stk',0,'Nachheizung Schwimmbad','Riscaldamento integrativo piscina','Pool reheating',LT_HR],
+['PT15','elektro','Stk',0,'Steuerung Technische Alternative UVR610','Regolatore Technische Alternative UVR610','Controller Technische Alternative UVR610'],
+['PT16','elektro','Stk',0,'Bildschirm Technische Alternative CAN-MTX2 (inkl. Montage)','Display Technische Alternative CAN-MTX2 (montaggio incluso)','Display Technische Alternative CAN-MTX2'],
+['PT17','elektro','Stk',0,'Webvisualisierung Technische Alternative CMI-S für den Schaltschrank','Visualizzazione web Technische Alternative CMI-S per il quadro','Web visualisation Technische Alternative CMI-S'],
+['PT18','elektro','Stk',0,'Heizkörperthermostat Technische Alternative CORA-HKT inkl. Montage','Testina termostatica Technische Alternative CORA-HKT incl. montaggio','Radiator thermostat Technische Alternative CORA-HKT'],
+['PT19','elektro','Stk',0,'Intelligente Heizpatrone max. 3 kW mit PV-Überschussregelung','Resistenza intelligente max 3 kW con regolazione surplus FV','Smart heating element max 3 kW with PV surplus control',LT_PATRONE],
+['PT20','elektro','Stk',0,'Intelligente Heizpatrone max. 9 kW mit PV-Überschussregelung','Resistenza intelligente max 9 kW con regolazione surplus FV','Smart heating element max 9 kW with PV surplus control',LT_PATRONE],
 // Gewerbe / Industrie (aus A26-0006)
-['PI02','industrie','Stk',550.80,'Hauptverteiler mit Reserve','Quadro generale con riserva','Main distribution board with spare capacity'],
-['PI03','industrie','Stk',771.90,'Netzwerkverteilung (Rack, Patchpanel, Switch, Ablage)','Distribuzione rete (rack, patch panel, switch, ripiano)','Network distribution (rack, patch panel, switch, shelf)'],
-['PI04','industrie','Stk',1000,'Überspannungsschutz Typ 1+2+3 (Platzhalter)','Scaricatore di sovratensione tipo 1+2+3 (indicativo)','Surge protection type 1+2+3 (placeholder)'],
-['PI05','industrie','psch',250,'Kleinmaterial pauschal','Minuteria forfettaria','Small material lump sum'],
-['PI06','industrie','Stk',880,'Vorbereitung provisorische Stromverteilung','Predisposizione distribuzione elettrica provvisoria','Temporary power distribution setup'],
-['PI07','industrie','Tag',80,'Leihgebühr Verteilerkasten je Tag','Noleggio quadro di cantiere al giorno','Distribution box rental per day'],
+['PI02','industrie','Stk',0,'Hauptverteiler mit Reserve','Quadro generale con riserva','Main distribution board with spare capacity'],
+['PI03','industrie','Stk',0,'Netzwerkverteilung (Rack, Patchpanel, Switch, Ablage)','Distribuzione rete (rack, patch panel, switch, ripiano)','Network distribution (rack, patch panel, switch, shelf)'],
+['PI04','industrie','Stk',0,'Überspannungsschutz Typ 1+2+3 (Platzhalter)','Scaricatore di sovratensione tipo 1+2+3 (indicativo)','Surge protection type 1+2+3 (placeholder)'],
+['PI05','industrie','psch',0,'Kleinmaterial pauschal','Minuteria forfettaria','Small material lump sum'],
+['PI06','industrie','Stk',0,'Vorbereitung provisorische Stromverteilung','Predisposizione distribuzione elettrica provvisoria','Temporary power distribution setup'],
+['PI07','industrie','Tag',0,'Leihgebühr Verteilerkasten je Tag','Noleggio quadro di cantiere al giorno','Distribution box rental per day'],
 // PV
-['PP06','pv','Stk',360,'PV-Modul (z. B. ENEA Kategorie C, 3SUN 600 Wp)','Modulo FV (es. ENEA categoria C, 3SUN 600 Wp)','PV module (e.g. 3SUN 600 Wp)'],
-['PP07','pv','Stk',188.55,'Anteil Unterkonstruktion je Modul','Quota struttura di supporto per modulo','Mounting structure share per module'],
-['PP08','pv','psch',3318.34,'Anteil Elektromaterial und Absicherungen AC/DC der Anlage','Quota materiale elettrico e protezioni AC/DC dell’impianto','Electrical material and AC/DC protection share'],
-['PP09','pv','Stk',3420.81,'Wechselrichter (z. B. Fronius Verto 17,5 Plus)','Inverter (es. Fronius Verto 17,5 Plus)','Inverter (e.g. Fronius Verto 17.5 Plus)'],
-['PP10','pv','Stk',1500,'Spesen Techniker (GSE-Meldung, Elektroprojekt)','Spese tecnico (pratica GSE, progetto elettrico)','Engineer fees (GSE notification, electrical design)'],
-['PP11','pv','h',45,'Montage und Inbetriebnahme PV-Anlage','Montaggio e messa in funzione impianto FV','PV installation and commissioning'],
-['PP12','pv','Stk',2601.30,'Kollaudierung und Inbetriebnahme der PV-Anlage (Nennleistung über 6 kW)','Collaudo e messa in servizio impianto FV (potenza oltre 6 kW)','Testing and commissioning of the PV system (above 6 kW)',LT_KOLL],
-['PP13','pv','kWh',544.24,'Batteriespeicher je kWh, montiert und in Betrieb genommen','Accumulo per kWh, montato e messo in funzione','Battery storage per kWh, installed'],
-['PP14','pv','Stk',6650,'Batteriespeicher BYD-Turm komplett mit Montage und Inbetriebnahme (11 kWh)','Accumulo BYD a torre completo di montaggio e messa in funzione (11 kWh)','BYD battery tower complete incl. installation (11 kWh)'],
-['PP15','pv','psch',1000,'GSE-Meldung und Berichtigung Elektroprojekt (Erweiterung)','Pratica GSE e aggiornamento progetto elettrico (ampliamento)','GSE notification and design update (extension)'],
-['PP16','pv','Stk',51.58,'Leistungsoptimierer je Modul (Tigo)','Ottimizzatore di potenza per modulo (Tigo)','Power optimiser per module (Tigo)'],
-['PP17','pv','Stk',55,'Energieoptimierer mit App-Anbindung je Modul','Ottimizzatore con app per modulo','Energy optimiser with app per module'],
-['PP18','pv','Stk',1969.66,'Ladestation inkl. Montagematerial, Absicherungen und Inbetriebnahme','Stazione di ricarica incl. materiale, protezioni e messa in funzione','Charging station incl. material, protection and commissioning'],
-['PP19','pv','Stk',339.75,'Kontroll- und Überwachungssystem für die PV-Anlage','Sistema di controllo e monitoraggio impianto FV','PV monitoring system'],
-['PP20','pv','Stk',3000,'Brandschutzprojekt (Platzhalter)','Progetto antincendio (indicativo)','Fire protection design (placeholder)'],
-['PP21','pv','kWp',1188,'Komplette PV-Anlage je kWp (Module, Unterkonstruktion, Wechselrichter, Elektroinstallation)','Impianto FV completo per kWp (moduli, struttura, inverter, impianto elettrico)','Complete PV system per kWp'],
+['PP06','pv','Stk',0,'PV-Modul (z. B. ENEA Kategorie C, 3SUN 600 Wp)','Modulo FV (es. ENEA categoria C, 3SUN 600 Wp)','PV module (e.g. 3SUN 600 Wp)'],
+['PP07','pv','Stk',0,'Anteil Unterkonstruktion je Modul','Quota struttura di supporto per modulo','Mounting structure share per module'],
+['PP08','pv','psch',0,'Anteil Elektromaterial und Absicherungen AC/DC der Anlage','Quota materiale elettrico e protezioni AC/DC dell’impianto','Electrical material and AC/DC protection share'],
+['PP09','pv','Stk',0,'Wechselrichter (z. B. Fronius Verto 17,5 Plus)','Inverter (es. Fronius Verto 17,5 Plus)','Inverter (e.g. Fronius Verto 17.5 Plus)'],
+['PP10','pv','Stk',0,'Spesen Techniker (GSE-Meldung, Elektroprojekt)','Spese tecnico (pratica GSE, progetto elettrico)','Engineer fees (GSE notification, electrical design)'],
+['PP11','pv','h',0,'Montage und Inbetriebnahme PV-Anlage','Montaggio e messa in funzione impianto FV','PV installation and commissioning'],
+['PP12','pv','Stk',0,'Kollaudierung und Inbetriebnahme der PV-Anlage (Nennleistung über 6 kW)','Collaudo e messa in servizio impianto FV (potenza oltre 6 kW)','Testing and commissioning of the PV system (above 6 kW)',LT_KOLL],
+['PP13','pv','kWh',0,'Batteriespeicher je kWh, montiert und in Betrieb genommen','Accumulo per kWh, montato e messo in funzione','Battery storage per kWh, installed'],
+['PP14','pv','Stk',0,'Batteriespeicher BYD-Turm komplett mit Montage und Inbetriebnahme (11 kWh)','Accumulo BYD a torre completo di montaggio e messa in funzione (11 kWh)','BYD battery tower complete incl. installation (11 kWh)'],
+['PP15','pv','psch',0,'GSE-Meldung und Berichtigung Elektroprojekt (Erweiterung)','Pratica GSE e aggiornamento progetto elettrico (ampliamento)','GSE notification and design update (extension)'],
+['PP16','pv','Stk',0,'Leistungsoptimierer je Modul (Tigo)','Ottimizzatore di potenza per modulo (Tigo)','Power optimiser per module (Tigo)'],
+['PP17','pv','Stk',0,'Energieoptimierer mit App-Anbindung je Modul','Ottimizzatore con app per modulo','Energy optimiser with app per module'],
+['PP18','pv','Stk',0,'Ladestation inkl. Montagematerial, Absicherungen und Inbetriebnahme','Stazione di ricarica incl. materiale, protezioni e messa in funzione','Charging station incl. material, protection and commissioning'],
+['PP19','pv','Stk',0,'Kontroll- und Überwachungssystem für die PV-Anlage','Sistema di controllo e monitoraggio impianto FV','PV monitoring system'],
+['PP20','pv','Stk',0,'Brandschutzprojekt (Platzhalter)','Progetto antincendio (indicativo)','Fire protection design (placeholder)'],
+['PP21','pv','kWp',0,'Komplette PV-Anlage je kWp (Module, Unterkonstruktion, Wechselrichter, Elektroinstallation)','Impianto FV completo per kWp (moduli, struttura, inverter, impianto elettrico)','Complete PV system per kWp'],
 // Heizung / Kühlung
-['PH08','heizung','Stk',26521.05,'Wärmepumpe komplett installiert','Pompa di calore installata completa','Heat pump fully installed'],
-['PH09','heizung','Stk',6600.05,'Heizraum mit Heizungspumpe und Warmwasserbereitung','Locale tecnico con pompa di circolazione e produzione acqua calda','Boiler room with heating pump and hot-water production'],
-['PH10','heizung','Stk',2017.41,'Split-Gerät Heizen/Kühlen mit Leitungsanteil und Montage','Split riscaldamento/raffrescamento con quota tubazioni e montaggio','Split unit heating/cooling incl. piping and installation'],
-['PH11','heizung','m²',63.74,'Fußbodenheizung verlegt mit Verteileranteil','Riscaldamento a pavimento posato con quota collettore','Underfloor heating laid incl. manifold share'],
-['PH12','heizung','m²',28.46,'Deckenheizung angeschlossen mit Verteiler- und Zuleitungsanteil','Riscaldamento a soffitto collegato con quota collettore e alimentazione','Ceiling heating connected incl. manifold and supply share'],
-['PH13','heizung','Stk',590.05,'Bodenheizungsverteiler mit Pumpe, 4 Kreise, Stellantriebe je Kreis','Collettore pavimento con pompa, 4 circuiti, attuatori per circuito','Underfloor manifold with pump, 4 circuits, actuators'],
-['PH14','heizung','m',21.48,'Heizungsleitung 32 mm vorisoliert','Tubazione riscaldamento 32 mm preisolata','Heating pipe 32 mm pre-insulated'],
-['PH15','heizung','Stk',1331.89,'Gebläsekonvektor (Fancoil, z. B. Aermec) inkl. Kleinteile, Montage und Inbetriebnahme','Ventilconvettore (es. Aermec) incl. minuteria, montaggio e messa in funzione','Fan coil (e.g. Aermec) incl. small parts and commissioning'],
-['PH16','heizung','psch',180,'Rohrleitung Fancoil Heizen/Kühlen mit Kleinteilen, montiert','Tubazione ventilconvettore riscaldamento/raffrescamento con minuteria, montata','Fan coil heating/cooling piping, installed'],
-['PH17','heizung','psch',120,'Rohrleitung Fancoil Kondensat/Abwasser mit Kleinteilen, montiert','Tubazione ventilconvettore condensa/scarico con minuteria, montata','Fan coil condensate piping, installed'],
-['PH18','heizung','Stk',1719.13,'Dezentrale Raumlüftung','Ventilazione decentralizzata','Decentralised room ventilation'],
-['PH19','heizung','psch',150,'Kleinmaterial pauschal (Heizung)','Minuteria forfettaria (riscaldamento)','Small material lump sum (heating)'],
+['PH08','heizung','Stk',0,'Wärmepumpe komplett installiert','Pompa di calore installata completa','Heat pump fully installed'],
+['PH09','heizung','Stk',0,'Heizraum mit Heizungspumpe und Warmwasserbereitung','Locale tecnico con pompa di circolazione e produzione acqua calda','Boiler room with heating pump and hot-water production'],
+['PH10','heizung','Stk',0,'Split-Gerät Heizen/Kühlen mit Leitungsanteil und Montage','Split riscaldamento/raffrescamento con quota tubazioni e montaggio','Split unit heating/cooling incl. piping and installation'],
+['PH11','heizung','m²',0,'Fußbodenheizung verlegt mit Verteileranteil','Riscaldamento a pavimento posato con quota collettore','Underfloor heating laid incl. manifold share'],
+['PH12','heizung','m²',0,'Deckenheizung angeschlossen mit Verteiler- und Zuleitungsanteil','Riscaldamento a soffitto collegato con quota collettore e alimentazione','Ceiling heating connected incl. manifold and supply share'],
+['PH13','heizung','Stk',0,'Bodenheizungsverteiler mit Pumpe, 4 Kreise, Stellantriebe je Kreis','Collettore pavimento con pompa, 4 circuiti, attuatori per circuito','Underfloor manifold with pump, 4 circuits, actuators'],
+['PH14','heizung','m',0,'Heizungsleitung 32 mm vorisoliert','Tubazione riscaldamento 32 mm preisolata','Heating pipe 32 mm pre-insulated'],
+['PH15','heizung','Stk',0,'Gebläsekonvektor (Fancoil, z. B. Aermec) inkl. Kleinteile, Montage und Inbetriebnahme','Ventilconvettore (es. Aermec) incl. minuteria, montaggio e messa in funzione','Fan coil (e.g. Aermec) incl. small parts and commissioning'],
+['PH16','heizung','psch',0,'Rohrleitung Fancoil Heizen/Kühlen mit Kleinteilen, montiert','Tubazione ventilconvettore riscaldamento/raffrescamento con minuteria, montata','Fan coil heating/cooling piping, installed'],
+['PH17','heizung','psch',0,'Rohrleitung Fancoil Kondensat/Abwasser mit Kleinteilen, montiert','Tubazione ventilconvettore condensa/scarico con minuteria, montata','Fan coil condensate piping, installed'],
+['PH18','heizung','Stk',0,'Dezentrale Raumlüftung','Ventilazione decentralizzata','Decentralised room ventilation'],
+['PH19','heizung','psch',0,'Kleinmaterial pauschal (Heizung)','Minuteria forfettaria (riscaldamento)','Small material lump sum (heating)'],
 // Sanitär
-['PS07','sanitaer','Stk',363.98,'Waschbecken-, Küchen- oder Bidetanschluss (ohne Montagematerial und Sichtteile)','Allacciamento lavabo, cucina o bidet (senza materiale di montaggio e sanitari)','Washbasin, kitchen or bidet connection (without fittings)'],
-['PS08','sanitaer','Stk',640.04,'WC-Anschluss und UP-Spülkasten (ohne Keramik)','Allacciamento WC e cassetta a incasso (senza ceramica)','WC connection and concealed cistern (without ceramics)'],
-['PS09','sanitaer','Stk',542.03,'Dusche oder Badewanne, UP-Material (ohne Montagematerial, Tasse oder Wanne)','Doccia o vasca, materiale a incasso (senza piatto o vasca)','Shower or bath concealed parts (without tray or tub)'],
-['PS10','sanitaer','Stk',2000,'Steigstrang Abfluss','Colonna di scarico','Waste stack'],
-['PS11','sanitaer','m',25.40,'Abflussleitung DN 90 steckverbunden','Tubo di scarico DN 90 a innesto','Waste pipe DN 90 push-fit'],
-['PS12','sanitaer','m',7.68,'Abflussleitung DN 50 steckverbunden','Tubo di scarico DN 50 a innesto','Waste pipe DN 50 push-fit'],
-['PS13','sanitaer','m',12.47,'Trinkwasserleitung 20 mm vorisoliert','Tubazione acqua potabile 20 mm preisolata','Drinking water pipe 20 mm pre-insulated'],
-['PS14','sanitaer','m',9.46,'Trinkwasserleitung 16 mm vorisoliert','Tubazione acqua potabile 16 mm preisolata','Drinking water pipe 16 mm pre-insulated'],
-['PS15','sanitaer','Stk',280,'UP-Spülkasten WC','Cassetta WC a incasso','Concealed WC cistern'],
-['PS16','sanitaer','Stk',125,'UP-Körper Duschmischer','Corpo incasso miscelatore doccia','Concealed shower mixer body'],
-['PS17','sanitaer','Stk',85,'UP-Anschlüsse Waschbecken','Attacchi a incasso lavabo','Concealed washbasin connections'],
-['PS18','sanitaer','psch',250,'Kleinmaterial pauschal (Sanitär)','Minuteria forfettaria (sanitario)','Small material lump sum (plumbing)'],
-['PS19','sanitaer','Stk',2000,'Dusche komplett mit Mischer und Glas','Doccia completa con miscelatore e vetro','Shower complete with mixer and glass'],
-['PS20','sanitaer','Stk',500,'WC (Sichtteil), montiert','WC (sanitario), montato','WC (ceramic), installed'],
-['PS21','sanitaer','Stk',400,'Waschbecken (Sichtteil), montiert','Lavabo (sanitario), montato','Washbasin (ceramic), installed'],
-['PS22','sanitaer','Stk',1200,'Waschtischmöbel','Mobile lavabo','Vanity unit'],
-['PS23','sanitaer','Stk',180,'Waschtischmischer','Miscelatore lavabo','Basin mixer'],
-['PS24','sanitaer','Stk',600,'Spiegel','Specchio','Mirror'],
-['PS25','sanitaer','Stk',280,'Sitz behindertengerecht','Seduta per disabili','Accessible seat'],
-['PS26','sanitaer','Stk',150,'Haltegriff','Maniglione','Grab bar'],
-['PS27','sanitaer','Stk',345,'Stützklappgriff 700 mm','Maniglione ribaltabile 700 mm','Folding support rail 700 mm'],
+['PS07','sanitaer','Stk',0,'Waschbecken-, Küchen- oder Bidetanschluss (ohne Montagematerial und Sichtteile)','Allacciamento lavabo, cucina o bidet (senza materiale di montaggio e sanitari)','Washbasin, kitchen or bidet connection (without fittings)'],
+['PS08','sanitaer','Stk',0,'WC-Anschluss und UP-Spülkasten (ohne Keramik)','Allacciamento WC e cassetta a incasso (senza ceramica)','WC connection and concealed cistern (without ceramics)'],
+['PS09','sanitaer','Stk',0,'Dusche oder Badewanne, UP-Material (ohne Montagematerial, Tasse oder Wanne)','Doccia o vasca, materiale a incasso (senza piatto o vasca)','Shower or bath concealed parts (without tray or tub)'],
+['PS10','sanitaer','Stk',0,'Steigstrang Abfluss','Colonna di scarico','Waste stack'],
+['PS11','sanitaer','m',0,'Abflussleitung DN 90 steckverbunden','Tubo di scarico DN 90 a innesto','Waste pipe DN 90 push-fit'],
+['PS12','sanitaer','m',0,'Abflussleitung DN 50 steckverbunden','Tubo di scarico DN 50 a innesto','Waste pipe DN 50 push-fit'],
+['PS13','sanitaer','m',0,'Trinkwasserleitung 20 mm vorisoliert','Tubazione acqua potabile 20 mm preisolata','Drinking water pipe 20 mm pre-insulated'],
+['PS14','sanitaer','m',0,'Trinkwasserleitung 16 mm vorisoliert','Tubazione acqua potabile 16 mm preisolata','Drinking water pipe 16 mm pre-insulated'],
+['PS15','sanitaer','Stk',0,'UP-Spülkasten WC','Cassetta WC a incasso','Concealed WC cistern'],
+['PS16','sanitaer','Stk',0,'UP-Körper Duschmischer','Corpo incasso miscelatore doccia','Concealed shower mixer body'],
+['PS17','sanitaer','Stk',0,'UP-Anschlüsse Waschbecken','Attacchi a incasso lavabo','Concealed washbasin connections'],
+['PS18','sanitaer','psch',0,'Kleinmaterial pauschal (Sanitär)','Minuteria forfettaria (sanitario)','Small material lump sum (plumbing)'],
+['PS19','sanitaer','Stk',0,'Dusche komplett mit Mischer und Glas','Doccia completa con miscelatore e vetro','Shower complete with mixer and glass'],
+['PS20','sanitaer','Stk',0,'WC (Sichtteil), montiert','WC (sanitario), montato','WC (ceramic), installed'],
+['PS21','sanitaer','Stk',0,'Waschbecken (Sichtteil), montiert','Lavabo (sanitario), montato','Washbasin (ceramic), installed'],
+['PS22','sanitaer','Stk',0,'Waschtischmöbel','Mobile lavabo','Vanity unit'],
+['PS23','sanitaer','Stk',0,'Waschtischmischer','Miscelatore lavabo','Basin mixer'],
+['PS24','sanitaer','Stk',0,'Spiegel','Specchio','Mirror'],
+['PS25','sanitaer','Stk',0,'Sitz behindertengerecht','Seduta per disabili','Accessible seat'],
+['PS26','sanitaer','Stk',0,'Haltegriff','Maniglione','Grab bar'],
+['PS27','sanitaer','Stk',0,'Stützklappgriff 700 mm','Maniglione ribaltabile 700 mm','Folding support rail 700 mm'],
 // Gas (angenommene Preise)
-['PG01','gas','m',38,'Gasleitung verlegt inkl. Befestigung und Formteile','Tubazione gas posata incl. fissaggi e raccordi','Gas pipe laid incl. fixings and fittings'],
-['PG02','gas','Stk',165,'Anschluss Gasgerät (Therme, Kochfeld) mit Absperrhahn','Allacciamento apparecchio a gas (caldaia, piano cottura) con rubinetto','Gas appliance connection with shut-off valve'],
-['PG03','gas','Stk',220,'Anschluss Gaszähler','Allacciamento contatore gas','Gas meter connection'],
-['PG04','gas','Stk',180,'Dichtheitsprüfung der Gasleitung mit Protokoll (UNI 7129)','Prova di tenuta impianto gas con verbale (UNI 7129)','Gas tightness test with report (UNI 7129)'],
-['PG05','gas','Stk',150,'Be- und Entlüftungsöffnung herstellen','Esecuzione apertura di ventilazione/aerazione','Ventilation opening'],
-['PG06','gas','Stk',450,'Abgasleitung / Kaminanschluss','Condotto fumi / allacciamento camino','Flue pipe / chimney connection'],
+['PG01','gas','m',0,'Gasleitung verlegt inkl. Befestigung und Formteile','Tubazione gas posata incl. fissaggi e raccordi','Gas pipe laid incl. fixings and fittings'],
+['PG02','gas','Stk',0,'Anschluss Gasgerät (Therme, Kochfeld) mit Absperrhahn','Allacciamento apparecchio a gas (caldaia, piano cottura) con rubinetto','Gas appliance connection with shut-off valve'],
+['PG03','gas','Stk',0,'Anschluss Gaszähler','Allacciamento contatore gas','Gas meter connection'],
+['PG04','gas','Stk',0,'Dichtheitsprüfung der Gasleitung mit Protokoll (UNI 7129)','Prova di tenuta impianto gas con verbale (UNI 7129)','Gas tightness test with report (UNI 7129)'],
+['PG05','gas','Stk',0,'Be- und Entlüftungsöffnung herstellen','Esecuzione apertura di ventilazione/aerazione','Ventilation opening'],
+['PG06','gas','Stk',0,'Abgasleitung / Kaminanschluss','Condotto fumi / allacciamento camino','Flue pipe / chimney connection'],
 // Sonderpositionen (nach Aufwand, nicht in der Summe)
-['PA02','allgemein','Stk',139.56,'Kernbohrungen 50–160 mm','Carotaggi 50–160 mm','Core drilling 50–160 mm'],
-['PA03','allgemein','h',40,'Stemmarbeiten','Opere di tracciatura','Chasing work'],
-['PA04','allgemein','h',40,'Aufwand Büro (Umänderungen, Rechnung, Briefverkehr)','Lavoro d’ufficio (modifiche, fatturazione, corrispondenza)','Office work (changes, invoicing, correspondence)'],
-['PA05','allgemein','h',45,'Arbeit Montage','Manodopera montaggio','Installation labour'],
+['PA02','allgemein','Stk',0,'Kernbohrungen 50–160 mm','Carotaggi 50–160 mm','Core drilling 50–160 mm'],
+['PA03','allgemein','h',0,'Stemmarbeiten','Opere di tracciatura','Chasing work'],
+['PA04','allgemein','h',0,'Aufwand Büro (Umänderungen, Rechnung, Briefverkehr)','Lavoro d’ufficio (modifiche, fatturazione, corrispondenza)','Office work (changes, invoicing, correspondence)'],
+['PA05','allgemein','h',0,'Arbeit Montage','Manodopera montaggio','Installation labour'],
 ['PA06','allgemein','psch',0,'Aufwand Techniker Elektroprojekt','Onorario tecnico progetto elettrico','Engineer fee electrical design'],
-['PA07','allgemein','h',38,'Arbeit Büroaufwand und technisches Zeichnen','Lavoro d’ufficio e disegno tecnico','Office work and technical drawing']];
+['PA07','allgemein','h',0,'Arbeit Büroaufwand und technisches Zeichnen','Lavoro d’ufficio e disegno tecnico','Office work and technical drawing']];
 const TITEL26={sonder:{de:'Sonderpositionen und Sonderarbeiten',it:'Posizioni e lavori speciali',en:'Special items and extra work'},gef:{de:'Geförderte Positionen',it:'Posizioni incentivate',en:'Subsidised items'},ngef:{de:'Nicht geförderte Positionen und Arbeiten',it:'Posizioni e lavori non incentivati',en:'Non-subsidised items and work'},
  roh:{de:'Rohinstallation',it:'Impianto grezzo',en:'Rough-in installation'},fbh:{de:'Bodenheizung',it:'Riscaldamento a pavimento',en:'Underfloor heating'},sicht:{de:'Montagematerial, Sichtteile und Montage',it:'Materiale di montaggio, sanitari e montaggio',en:'Fittings, visible parts and installation'},elbad:{de:'Elektroinstallation',it:'Impianto elettrico',en:'Electrical installation'},
  bad:{de:'Badumbau',it:'Ristrutturazione bagno',en:'Bathroom renovation'},wohnung:{de:'Wohnungsumbau',it:'Ristrutturazione appartamento',en:'Apartment renovation'},neubau:{de:'Neubau',it:'Nuova costruzione',en:'New build'}};
@@ -1720,11 +1720,11 @@ async function stbErstellen(k){const z=stbZeitraeume().find(x=>x.k===k);if(!z)re
  const fn=`HTT_${z.k.replace(/^[QMJ]/,m=>({Q:'Q',M:'',J:''})[m])}.zip`.replace('HTT_Q','HTT_Q');
  try{const p=pjoin(await deskDir(),fn);await inv('write_b64',{path:p,data:u8zuB64(zipBauen(F))});
   S.stbPakete=S.stbPakete||[];S.stbPakete.push({k:z.k,d:today(),n:F.length});save();
-  const mail=await stbMail();STB_MAIL={an:mail,s:`Unterlagen ${z.t} – ${S.settings.firma||'HTT'}`,b:`Guten Tag,\n\nanbei die Unterlagen für ${z.t}: ${I.RE.length} Ausgangsrechnungen, ${I.WE.length} Eingangsbelege und die Liste (CSV).\n\nDas ZIP „${fn}“ liegt im Anhang.\n\nFreundliche Grüße\n${S.settings.inhaber||S.settings.firma||''}`};
-  openModal('📦 Paket erstellt',`<p style="margin-top:0">Auf dem Desktop gespeichert:<br><b>${esc(fn)}</b> · ${F.length} Dateien</p>${fehl.length?`<div class="info" style="background:#fff6e5;border-color:#f5c26b">${fehl.length} Hinweis(e) – stehen auch in „Hinweise.txt“ im ZIP:<br>${fehl.slice(0,5).map(esc).join('<br>')}</div>`:''}<p class="mut">${mail?'Mail-Entwurf an '+esc(mail)+' – ZIP selbst anhängen.':'Keine Steuerberater-E-Mail gefunden (Jahresbilanz → Firmendaten → Steuerberater).'}</p>`,`<button class="btn sec sm" onclick="closeModal()">Schließen</button><button class="btn sm" onclick="stbMailOeffnen()">✉ Mail-Entwurf öffnen</button>`)}
+  const mail=await stbMail();STB_MAIL={pfad:p,an:mail,s:`Unterlagen ${z.t} – ${S.settings.firma||'HTT'}`,b:`Guten Tag,\n\nanbei die Unterlagen für ${z.t}: ${I.RE.length} Ausgangsrechnungen, ${I.WE.length} Eingangsbelege und die Liste (CSV).\n\nDas ZIP „${fn}“ liegt im Anhang.\n\nFreundliche Grüße\n${S.settings.inhaber||S.settings.firma||''}`};
+  openModal('📦 Paket erstellt',`<p style="margin-top:0">Auf dem Desktop gespeichert:<br><b>${esc(fn)}</b> · ${F.length} Dateien</p>${fehl.length?`<div class="info" style="background:#fff6e5;border-color:#f5c26b">${fehl.length} Hinweis(e) – stehen auch in „Hinweise.txt“ im ZIP:<br>${fehl.slice(0,5).map(esc).join('<br>')}</div>`:''}<p class="mut">${mail?'Mail-Entwurf an '+esc(mail)+' – das ZIP hängt schon dran'+(MAILART()==='gmail'?' (bei Gmail bitte aus dem geöffneten Ordner hineinziehen).':'.'):'Keine Steuerberater-E-Mail gefunden (Jahresbilanz → Firmendaten → Steuerberater).'}</p>`,`<button class="btn sec sm" onclick="closeModal()">Schließen</button><button class="btn sm" onclick="stbMailOeffnen()">✉ Mail-Entwurf öffnen</button>`)}
  catch(e){uiAlert('Paket konnte nicht gespeichert werden:\n'+e)}}
 let STB_MAIL=null;
-async function stbMailOeffnen(){const m=STB_MAIL;if(!m)return;const u=`mailto:${encodeURIComponent(m.an||'')}?subject=${encodeURIComponent(m.s)}&body=${encodeURIComponent(m.b)}`;try{if(TAU()){await inv('open_url',{url:u});return}}catch(e){}location.href=u}
+async function stbMailOeffnen(){const m=STB_MAIL;if(!m)return;if(TAU()&&window.HTT_BUERO&&HTT_BUERO.mail){try{await HTT_BUERO.mail({an:m.an||'',betreff:m.s,text:m.b,anhang:[m.pfad]});toast('E-Mail-Entwurf geöffnet')}catch(e){uiAlert('Der E-Mail-Entwurf konnte nicht geöffnet werden:\n'+(e&&e.message||e))}return}const u=`mailto:${encodeURIComponent(m.an||'')}?subject=${encodeURIComponent(m.s)}&body=${encodeURIComponent(m.b)}`;try{if(TAU()){await inv('open_url',{url:u});return}}catch(e){}location.href=u}
 /* ===================== Kunden ===================== */
 const KF=[['name','Name / Firma'],['strasse','Straße'],['plz','PLZ'],['ort','Ort'],['prov','Provinz'],['land','Land'],['piva','MwSt.-Nr. (P.IVA)'],['cf','Steuernummer (C.F.)'],['sdi','SDI-Empfängerkodex'],['pec','PEC'],['tel','Telefon'],['email','E-Mail']];
 const LFF=[['name','Name / Firma'],['strasse','Straße'],['plz','PLZ'],['ort','Ort'],['piva','MwSt.-Nr.'],['tel','Telefon'],['email','E-Mail'],['kdnr','Unsere Kundennr. dort'],['notiz','Notiz (z. B. Ansprechpartner, Konditionen)']];
@@ -1997,23 +1997,36 @@ function fillT(tpl,v){return String(tpl||'').replace(/\{(\w+)\}/g,(m,k)=>v[k]!==
 function mailFor(kind,ctx){const S_=S.settings,l=ctx.l||'de',T_=S.mailT[kind]||DEF_MAIL[kind];const v=Object.assign({anrede:ANR[l],firma:[S_.marke,S_.firma,S_.tel].filter(Boolean).join('\n')},ctx.v);return{to:ctx.to||'',s:fillT(T_.s[l]||T_.s.de,v),b:fillT(T_.b[l]||T_.b.de,v),att:ctx.att||'',l,kind,ctx}}
 function mailTo(k,c,buch){const KT=(k&&k.kontakte)||[];const p=(buch&&KT.find(x=>x.rech&&x.email))||c||KT.find(x=>x.email);return (p&&p.email)||(k&&k.email)||''}
 function mailDoc(id,lo){const d=S.docs.find(x=>x.id===id),l=lo||d.lang,k=kById(d.kundeId)||{},a=adrOf(d),tt=totals(d);const kind=d.typ==='RE'?'RE':d.typ;
- ML=mailFor(kind,{l,to:mailTo(k,a.kontakt,d.typ==='RE'),att:`${docTitle(d,l)} ${d.nr}.pdf`+(d.typ==='RE'?` + IT${S.settings.piva}_….xml`:''),v:{nr:d.nr,betreff:d.betreff||'',betrag:money(tt.brutto,l),faellig:fdate(faelligOf(d),l),titel:docTitle(d,l),kunde:a.name,anrede:anrK(a.kontakt,l)}});ML.redo=x=>mailDoc(id,x);ML.docId=id;drawMail()}
+ ML=mailFor(kind,{l,to:mailTo(k,a.kontakt,d.typ==='RE'),att:`${docTitle(d,l)} ${d.nr}.pdf`,v:{nr:d.nr,betreff:d.betreff||'',betrag:money(tt.brutto,l),faellig:fdate(faelligOf(d),l),titel:docTitle(d,l),kunde:a.name,anrede:anrK(a.kontakt,l)}});ML.redo=x=>mailDoc(id,x);ML.docId=id;ML.html=()=>docHTML(d);drawMail()}
 function mailMahn(id,m,lo){const d=S.docs.find(x=>x.id===id),l=lo||m.l||d.lang,k=kById(d.kundeId)||{},a=adrOf(d,true),ps=payState(d);
- ML=mailFor('MA',{l,to:mailTo(k,a.kontakt,true),att:`${MT(l)[m.s]} ${d.nr}.pdf`,v:{nr:d.nr,titel:MT(l)[m.s],offen:money(r2(ps.open+(m.geb||0)),l),frist:fdate(m.frist,l),anrede:anrK(a.kontakt,l)}});ML.redo=x=>mailMahn(id,m,x);ML.docId=id;drawMail()}
+ ML=mailFor('MA',{l,to:mailTo(k,a.kontakt,true),att:`${MT(l)[m.s]} ${d.nr}.pdf`,v:{nr:d.nr,titel:MT(l)[m.s],offen:money(r2(ps.open+(m.geb||0)),l),frist:fdate(m.frist,l),anrede:anrK(a.kontakt,l)}});ML.redo=x=>mailMahn(id,m,x);ML.docId=id;ML.html=()=>mahnHTML(d,m,m.l);drawMail()}
 // Nachfassen: freundliche Rückfrage zu einem offenen Angebot (mit Angebot im Anhang)
 function mailNachfassen(id,lo){const d=S.docs.find(x=>x.id===id);if(!d)return;const l=lo||d.lang,k=kById(d.kundeId)||{},a=adrOf(d),tt=totals(d);
  ML=mailFor('NF',{l,to:mailTo(k,a.kontakt,false),att:`${docTitle(d,l)} ${d.nr}.pdf`,v:{nr:d.nr,betreff:d.betreff||'',betrag:money(tt.brutto,l),datum:fdate(d.datum,l),gueltig:fdate(d.gueltig||addDays(d.datum,S.settings.tage),l),anrede:anrK(a.kontakt,l)}});
- ML.redo=x=>mailNachfassen(id,x);ML.docId=id;ML.nach=()=>{d.nachgefasst=today();logAdd(d,'Nachgefasst','E-Mail an '+(ML.to||'?'));save();try{render()}catch(e){}};drawMail()}
+ ML.redo=x=>mailNachfassen(id,x);ML.docId=id;ML.html=()=>docHTML(d);ML.nach=()=>{d.nachgefasst=today();logAdd(d,'Nachgefasst','E-Mail an '+(ML.to||'?'));save();try{render()}catch(e){}};drawMail()}
 const nachfassFaellig=d=>d.typ==='AN'&&d.status==='offen'&&d.nr&&d.datum&&daysBetween(d.datum,today())>14&&!(d.nachgefasst&&daysBetween(d.nachgefasst,today())<14)&&!S.docs.some(x=>x.typ!=='AN'&&rootOf(x)===rootOf(d));
 function mailWart(wid,lo){const w=S.wart.find(x=>x.id===wid),k=kById(w.kundeId)||{},l=lo||k.lang||'de';const KT=k.kontakte||[],c=KT.find(x=>x.email&&!x.rech)||KT.find(x=>x.email)||null;let tit=nm(pById(w.ref),l).replace(/^(Jährliche |Periodische )/,'');if(l!=='de')tit=tit[0].toLowerCase()+tit.slice(1);
  ML=mailFor('WA',{l,to:mailTo(k,c),v:{anrede:anrK(c,l),titel:tit,termin:fdate(w.next,l),ort:w.baust?({de:' in ',it:' a ',en:' at '})[l]+w.baust:'',kunde:k.name}});ML.redo=x=>mailWart(wid,x);drawMail()}
 function drawMail(){const m=ML;openModal('✉ E-Mail-Entwurf',`<div class="grid" style="grid-template-columns:2fr 1fr"><div class="field"><label>An</label><input id="mlTo" value="${esc(m.to)}" placeholder="E-Mail-Adresse" oninput="ML.to=this.value"></div><div class="field"><label>Sprache</label><select onchange="redoMail(this.value)">${Object.entries(LANGS).map(([a,b])=>`<option value="${a}" ${m.l===a?'selected':''}>${b}</option>`).join('')}</select></div></div>
  <div class="field" style="margin-top:8px"><label>Betreff</label><input value="${esc(m.s)}" oninput="ML.s=this.value"></div>
  <div class="field" style="margin-top:8px"><label>Text</label><textarea style="min-height:220px" oninput="ML.b=this.value">${esc(m.b)}</textarea></div>
- ${m.att?`<div class="mut" style="margin-top:6px">📎 Anhang: ${esc(m.att)} – in der Windows-App wird das PDF auf dem Desktop gespeichert und die E-Mail als Entwurf mit Anhang in deinem Mailprogramm geöffnet.</div>`:''}
+ ${m.att?`<div class="mut" style="margin-top:6px">📎 Anhang: <b>${esc(m.att)}</b><br><span id="mlHin">${mailHin()}</span></div>`:''}
  ${!m.to?'<div class="hint" style="margin-top:8px">Für diesen Kunden ist keine E-Mail-Adresse hinterlegt (Kundenformular → E-Mail oder Ansprechpartner).</div>':''}`,
- `<button class="btn sec sm" onclick="navigator.clipboard.writeText('Betreff: '+ML.s+'\\n\\n'+ML.b).then(()=>toast('Text kopiert'),()=>toast('Kopieren nicht möglich'))">📋 Kopieren</button><a class="btn sm" style="text-decoration:none" href="#" onclick="this.href='mailto:'+encodeURIComponent(ML.to)+'?subject='+encodeURIComponent(ML.s)+'&body='+encodeURIComponent(ML.b);ML.sent=1;if(ML.nach)ML.nach();if(ML.docId){const d=S.docs.find(x=>x.id===ML.docId);if(d){logAdd(d,'E-Mail-Entwurf geöffnet','an '+ML.to);save()}}toast('Mailprogramm wird geöffnet …')">✉ Im Mailprogramm öffnen</a>`,true)}
-function redoMail(l){const to=ML.to,r=ML.redo,di=ML.docId,na=ML.nach;r(l);ML.to=to;ML.redo=r;ML.docId=di;ML.nach=na;drawMail()}
+ `<button class="btn sec sm" onclick="navigator.clipboard.writeText('Betreff: '+ML.s+'\\n\\n'+ML.b).then(()=>toast('Text kopiert'),()=>toast('Kopieren nicht möglich'))">📋 Kopieren</button><span style="flex:1"></span>${mailWahl()}<button class="btn sm" id="mlGo" onclick="mailOeffnen()">✉ Entwurf öffnen</button>`,true)}
+function redoMail(l){if(ML.laeuft)return;const to=ML.to,r=ML.redo,di=ML.docId,na=ML.nach;r(l);ML.to=to;ML.redo=r;ML.docId=di;ML.nach=na;drawMail()}
+const MAILART=()=>window.HTT_BUERO&&HTT_BUERO.mailArt?HTT_BUERO.mailArt():'programm';
+const mailWahl=()=>window.HTT_BUERO&&HTT_BUERO.mailArt?`<label class="mut" style="display:flex;gap:6px;align-items:center">öffnen mit <select id="mlArt" onchange="HTT_BUERO.mailArt(this.value);if($('#mlHin'))$('#mlHin').textContent=mailHin()"><option value="programm" ${MAILART()==='programm'?'selected':''}>Mailprogramm</option><option value="gmail" ${MAILART()==='gmail'?'selected':''}>Gmail im Browser</option></select></label>`:'';
+const mailHin=()=>MAILART()==='gmail'?'Das PDF wird auf dem Desktop gespeichert. Gmail öffnet sich mit fertigem Text, daneben der Ordner mit dem PDF – nur noch in die Mail ziehen.':'Das PDF wird auf dem Desktop gespeichert und hängt schon am Entwurf. Gesendet wird erst, wenn du im Mailprogramm auf „Senden“ klickst.';
+// PDF erstellen (Desktop, Kopie im Projektordner) und E-Mail-Entwurf mit Anhang öffnen – der Entwurf selbst entsteht in HTT Büro
+async function mailOeffnen(){const m=ML;if(!m||m.laeuft)return;m.laeuft=1;const b=$('#mlGo');if(b){b.disabled=true;b.textContent='wird vorbereitet …'}
+ try{const anh=[];if(m.html&&TAU()){$('#printArea').innerHTML=m.html();const d=S.docs.find(x=>x.id===m.docId),k=d&&kById(d.kundeId),name=fnSafe((isDemo()?'DEMO_':'')+m.att.replace(/\.pdf$/i,'')+(k?' '+k.name:''))+'.pdf',p=pjoin(await deskDir(),name);
+   await inv('save_pdf',{path:p});anh.push(p);if(d)await projKopie(rootOf(d),name)}
+  if(TAU()&&window.HTT_BUERO&&HTT_BUERO.mail)await HTT_BUERO.mail({an:m.to,betreff:m.s,text:m.b,anhang:anh});
+  else location.href='mailto:'+encodeURIComponent(m.to)+'?subject='+encodeURIComponent(m.s)+'&body='+encodeURIComponent(m.b);
+  if(m.nach)m.nach();if(m.docId){const d=S.docs.find(x=>x.id===m.docId);if(d){logAdd(d,'E-Mail-Entwurf geöffnet','an '+(m.to||'?')+(anh.length?' · mit PDF':''));save()}}
+  if(ML===m)closeModal();toast(anh.length?'E-Mail-Entwurf geöffnet – PDF liegt auf dem Desktop':'E-Mail-Entwurf geöffnet')}
+ catch(e){uiAlert('Der E-Mail-Entwurf konnte nicht geöffnet werden:\n'+(e&&e.message||e))}
+ finally{m.laeuft=0;const c=$('#mlGo');if(c){c.disabled=false;c.textContent='✉ Entwurf öffnen'}}}
 const anrK=(c,l)=>c?({de:'Guten Tag '+c.name+',',it:'Gentile '+c.name+',',en:'Dear '+c.name+','})[l]:ANR[l];
 /* --- Fotos --- */
 function fotoAdd(root){const f=$('#fileIn');f.value='';f.removeAttribute('capture');f.accept='image/*';f.multiple=true;f.onchange=async()=>{const files=[...f.files];f.multiple=false;let n=0;for(const file of files){const u=await new Promise(res=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,1280/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.72))};img.onerror=()=>res(null);img.src=r.result};r.readAsDataURL(file)});
@@ -2040,10 +2053,10 @@ function drawPA(){const IT=paItems(),f=1+PA.p/100,ids=new Set(IT.map(i=>i.id));c
 function paApply(){const IT=paItems(),f=1+PA.p/100;if(!PA.p||!IT.length)return;PAUNDO={p:PA.p,old:IT.map(i=>[i.id,i.ek])};IT.forEach(i=>i.ek=r2(i.ek*f));save();toast(`${IT.length} Einkaufspreise um ${PA.p>0?'+':''}${num(PA.p,'de',2)} % geändert`);PA.p=0;closeModal();render()}
 function paUndo(){if(!PAUNDO)return;PAUNDO.old.forEach(([id,ek])=>{const i=itemById(id);if(i)i.ek=ek});save();toast('Preisänderung rückgängig gemacht');PAUNDO=null;closeModal();render()}
 /* --- Demo-Modus --- */
-function demoStart(neu){const real=isDemo()?null:clone(S);if(real){save()}
+function demoStart(neu){const real=isDemo()?null:clone(S);if(real){save()}const FP={};S.pausch.forEach(p=>{if(p.fp!=null)FP[p.id]=p.fp});
  const keepSet=clone((real||S).settings),keepLogo=keepSet.logo;
  try{localStorage.setItem(MODE_KEY,'demo');localStorage.removeItem(DEMO_KEY)}catch(e){}
- S=defaultState();migrate();Object.assign(S.settings,keepSet,{logo:keepLogo,progressivo:0,hinweisAus:''});S.counters={};S.sich.last=today();demoDaten();save();W=null;closeModal();VIEW='home';render();toast('Demo-Modus gestartet – Beispieldaten geladen')}
+ S=defaultState();migrate();S.pausch.forEach(p=>{if(FP[p.id]!=null)p.fp=FP[p.id]});Object.assign(S.settings,keepSet,{logo:keepLogo,progressivo:0,hinweisAus:''});S.counters={};S.sich.last=today();demoDaten();save();W=null;closeModal();VIEW='home';render();toast('Demo-Modus gestartet – Beispieldaten geladen')}
 async function demoEnde(){try{localStorage.removeItem(MODE_KEY);localStorage.removeItem(DEMO_KEY)}catch(e){}S=null;load();if(DS.an){try{S=await dsLesen(DS.pfad);migrate()}catch(e){uiAlert('Datei konnte nicht gelesen werden: '+e)}}W=null;closeModal();VIEW='home';render();toast('Zurück bei deinen echten Daten')}
 function demoDaten(){const cm=closeModal,ui=uiAlert;const quiet=()=>{};
  S.kunden.push({id:'d3',name:'Hausverwaltung Alpin',strasse:'Laubengasse 12',plz:'39012',ort:'Meran',prov:'BZ',land:'IT',piva:'02345678901',cf:'02345678901',sdi:'M5UXCR1',pec:'',tel:'0473 123456',email:'info@hv-alpin.it',lang:'de',quelle:'Demo',
